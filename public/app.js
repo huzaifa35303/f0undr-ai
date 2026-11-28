@@ -323,7 +323,7 @@ window.declineNonEssentialCookies = function() {
   } catch {}
 };
 
-window.openLegalModal = function(tabName = 'safeguards') {
+window.openLegalModal = function(tabName = 'privacy') {
   if (legalModal) {
     switchLegalTab(tabName);
     legalModal.classList.add('open');

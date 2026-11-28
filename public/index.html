@@ -120,8 +120,8 @@
           {
             "@type": "SiteNavigationElement",
             "position": 6,
-            "name": "Legal & 20 Lawsuit Shields",
-            "description": "GDPR/CCPA compliance, local privacy & full consumer safeguards.",
+            "name": "Privacy & Legal Hub",
+            "description": "GDPR/CCPA compliance, local privacy & consumer terms.",
             "url": "https://ai.f0undrteam.site/#compliance"
           }
         ]
@@ -247,12 +247,12 @@
           <span class="sidebar-sub-badge">AppFlowy</span>
         </button>
 
-        <button class="sidebar-action-btn" onclick="openLegalModal('safeguards')" title="20 Legal & Compliance Safeguards" aria-label="Open Legal and Compliance modal">
+        <button class="sidebar-action-btn" onclick="openLegalModal('privacy')" title="Privacy Policy &amp; Terms" aria-label="Open Privacy Policy and Terms modal">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
           </svg>
-          <span>Legal &amp; Compliance</span>
-          <span class="sidebar-sub-badge green">20 Shields</span>
+          <span>Privacy &amp; Terms</span>
+          <span class="sidebar-sub-badge green">GDPR</span>
         </button>
 
         <a href="https://shareideas.f0undrteam.site/" target="_blank" rel="noopener noreferrer" class="sidebar-action-link" title="Share Ideas, Verified Feedback &amp; Reviews" aria-label="Share Ideas and Feedback">
@@ -519,8 +519,6 @@
             <span class="legal-dot" aria-hidden="true">•</span>
             <button type="button" class="legal-link-btn" onclick="openLegalModal('audit')">SDK Audit</button>
             <span class="legal-dot" aria-hidden="true">•</span>
-            <button type="button" class="legal-link-btn" onclick="openLegalModal('safeguards')">20 Lawsuit Shields</button>
-            <span class="legal-dot" aria-hidden="true">•</span>
             <button type="button" class="legal-link-btn danger" onclick="confirmPurgeAllData()" title="Permanently delete all local chats &amp; memories">Purge Data</button>
           </div>
         </div>
@@ -747,8 +745,8 @@ for chunk in response:
       <div class="legal-modal-header">
         <div class="legal-modal-title" id="legalModalTitle">
           <span>⚖️</span>
-          <span>f0undr Legal, Trust &amp; Compliance Hub</span>
-          <span class="legal-shield-chip">20-Point Lawsuit Shield Active</span>
+          <span>f0undr Privacy, Terms &amp; Compliance Hub</span>
+          <span class="legal-shield-chip">GDPR &amp; CCPA Compliant</span>
         </div>
         <button class="icon-btn-ghost" onclick="closeLegalModal()" title="Close legal modal" aria-label="Close legal modal">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -756,8 +754,7 @@ for chunk in response:
       </div>
 
       <div class="legal-tabs-nav" role="tablist">
-        <button class="legal-tab-btn active" role="tab" aria-selected="true" data-tab="safeguards" onclick="switchLegalTab('safeguards')">🛡️ 20 Shields</button>
-        <button class="legal-tab-btn" role="tab" aria-selected="false" data-tab="privacy" onclick="switchLegalTab('privacy')">🔒 Privacy Policy</button>
+        <button class="legal-tab-btn active" role="tab" aria-selected="true" data-tab="privacy" onclick="switchLegalTab('privacy')">🔒 Privacy Policy</button>
         <button class="legal-tab-btn" role="tab" aria-selected="false" data-tab="terms" onclick="switchLegalTab('terms')">📜 Terms of Service</button>
         <button class="legal-tab-btn" role="tab" aria-selected="false" data-tab="refund" onclick="switchLegalTab('refund')">💎 Free Guarantee</button>
         <button class="legal-tab-btn" role="tab" aria-selected="false" data-tab="cookies" onclick="switchLegalTab('cookies')">🍪 Cookie &amp; Storage</button>
@@ -766,38 +763,8 @@ for chunk in response:
       </div>
 
       <div class="legal-tab-content-container">
-        <!-- TAB 1: 20 Shields Checklist -->
-        <div class="legal-tab-panel active" id="panel-safeguards" role="tabpanel">
-          <div class="shield-banner">
-            <strong>20 Proactive Safeguards Against Liability, Regulatory Fines &amp; Litigation</strong>
-            <p>Built strictly in conformance with modern digital consumer laws, WCAG 2.1 AAA accessibility, GDPR, CCPA, COPPA, and FTC endorsement guidelines.</p>
-          </div>
-          <div class="safeguards-20-grid">
-            <div class="safeguard-item"><span class="sg-num">01</span><div class="sg-body"><strong>Privacy Policy</strong><p>Full GDPR &amp; CCPA disclosures, local-first client processing, zero sale of personal info.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">02</span><div class="sg-body"><strong>Terms of Service</strong><p>Clear acceptable use, AI disclaimer, user IP ownership, full liability limitation.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">03</span><div class="sg-body"><strong>Refund &amp; Free Policy</strong><p>100% Free &amp; Open Source. Zero fees, zero auto-billing, zero financial charge traps.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">04</span><div class="sg-body"><strong>Cookie Policy</strong><p>Strict disclosure of browser storage keys; no third-party tracking cookies utilized.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">05</span><div class="sg-body"><strong>Cookie Consent Banner</strong><p>Interactive banner with explicit Accept, Preferences, and Decline controls.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">06</span><div class="sg-body"><strong>Check Form Consents</strong><p>Input consent reminder verifying understanding of AI search synthesis limitations.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">07</span><div class="sg-body"><strong>Collect Only Needed Data</strong><p>Data minimization: chats and memories reside strictly in the user's LocalStorage.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">08</span><div class="sg-body"><strong>Audit Third-Party SDKs</strong><p>Strict auditing: Tesseract.js (WASM OCR), Google Fonts, sandbox iframes.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">09</span><div class="sg-body"><strong>Remove Dark Patterns</strong><p>No deceptive urgency, hidden checkmarks, or roach-motel cancellations. ESC closes all.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">10</span><div class="sg-body"><strong>No Hidden Fees</strong><p>Transparent pricing declaration: 100% free tool, no subscription tiers or paywalls.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">11</span><div class="sg-body"><strong>No Fake Reviews</strong><p>Zero fabricated testimonials. Open feedback conduit directly to official community forum.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">12</span><div class="sg-body"><strong>No Unsupported Claims</strong><p>AI disclaimer: models can generate hallucinations; verify mission-critical facts.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">13</span><div class="sg-body"><strong>Add Alt Text &amp; ARIA</strong><p>Full screen-reader semantic markup, aria-labels, and alt attributes on all UI elements.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">14</span><div class="sg-body"><strong>Fix Color Contrast</strong><p>Hallmark design standard: contrast exceeding 4.5:1 / 7:1 against dark backgrounds.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">15</span><div class="sg-body"><strong>Keyboard Navigation</strong><p>Focus indicators (:focus-visible), full tab traversal, ESC modal dismissal, shortcuts.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">16</span><div class="sg-body"><strong>Business Details</strong><p>Transparent team disclosure: f0undr Team, contact@f0undrteam.site, official domain.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">17</span><div class="sg-body"><strong>Age Consent for Kids</strong><p>COPPA / GDPR-K compliant: intended for ages 13+. Parental guidance required for minors.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">18</span><div class="sg-body"><strong>Unsubscribe / Anti-Spam</strong><p>Zero unprompted commercial marketing emails sent. Strict CAN-SPAM adherence.</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">19</span><div class="sg-body"><strong>License Stock Images</strong><p>All graphical assets and icons are 100% open-source SVG vectors (MIT / Public Domain).</p></div><span class="sg-status">✓ PASS</span></div>
-            <div class="safeguard-item"><span class="sg-num">20</span><div class="sg-body"><strong>Data Deletion Option</strong><p>Immediate 1-click 'Purge My Data' option permanently wiping all local storage and cache.</p></div><span class="sg-status">✓ PASS</span></div>
-          </div>
-        </div>
-
-        <!-- TAB 2: Privacy Policy -->
-        <div class="legal-tab-panel" id="panel-privacy" role="tabpanel">
+        <!-- TAB 1: Privacy Policy -->
+        <div class="legal-tab-panel active" id="panel-privacy" role="tabpanel">
           <h3>Privacy Policy (GDPR, CCPA &amp; Local-First)</h3>
           <p><em>Last Updated: November 2026 • Effective Immediately</em></p>
           <h4>1. Core Architecture &amp; Data Minimization</h4>
