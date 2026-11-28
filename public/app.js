@@ -435,8 +435,9 @@ window.closeExportModal = function(e) {
 };
 
 window.exportCurrentChat = function(format = 'markdown') {
+  const currentThread = getActiveThread();
   if (!currentThread || !currentThread.messages || !currentThread.messages.length) {
-    alert('No messages to export in the current conversation.');
+    window.showToast?.('⚠️ No messages to export in the current conversation.', 'warning');
     return;
   }
 
@@ -463,6 +464,7 @@ window.exportCurrentChat = function(format = 'markdown') {
     });
     window.exportAsPDF(cleanTitle, html);
     closeExportModal();
+    window.showToast?.('✓ Exported conversation as PDF!', 'success');
     return;
   }
 
@@ -486,6 +488,7 @@ window.exportCurrentChat = function(format = 'markdown') {
     });
     window.exportAsWordDoc(cleanTitle, html);
     closeExportModal();
+    window.showToast?.('✓ Exported conversation as Word (.doc)!', 'success');
     return;
   }
 
@@ -517,8 +520,10 @@ window.exportCurrentChat = function(format = 'markdown') {
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
   closeExportModal();
   window.showToast?.(`✓ Exported conversation as ${format.toUpperCase()}!`, 'success');
 };
@@ -535,8 +540,10 @@ window.exportAllChatsJSON = function() {
   const a = document.createElement('a');
   a.href = url;
   a.download = `f0undr_all_conversations_${Date.now()}.json`;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
   closeExportModal();
   window.showToast?.('✓ Full chat backup downloaded as JSON!', 'success');
 };
@@ -598,9 +605,9 @@ function stripMarkdownForSpeech(md = '') {
     .trim();
 }
 
-window.toggleSpeech = function(btn, rawText) {
+window.toggleSpeech = function(btn, textArg) {
   if (!('speechSynthesis' in window)) {
-    alert('Speech synthesis is not supported in this browser.');
+    window.showToast?.('⚠️ Speech synthesis is not supported in this browser.', 'warning');
     return;
   }
 
@@ -622,8 +629,21 @@ window.toggleSpeech = function(btn, rawText) {
     }
   }
 
-  const plainText = stripMarkdownForSpeech(rawText);
+  let raw = typeof textArg === 'string' && textArg.trim() ? textArg : '';
+  if (!raw) {
+    const row = btn.closest('.message-row');
+    const prose = row?.querySelector('.bot-prose');
+    raw = prose ? prose.innerText : '';
+  }
+
+  const plainText = stripMarkdownForSpeech(raw);
   if (!plainText) return;
+
+  try {
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
+  } catch {}
 
   const utter = new SpeechSynthesisUtterance(plainText);
   utter.rate = 1.02;
@@ -642,6 +662,8 @@ window.toggleSpeech = function(btn, rawText) {
     </svg>
     <span>Stop</span>
   `;
+
+  window.showToast?.('🔊 Reading response aloud...', 'info');
 
   utter.onend = () => {
     btn.classList.remove('speaking');
@@ -1256,11 +1278,71 @@ newChatBtn?.addEventListener('click', () => {
   chatInput.focus();
 });
 
+const CANVAS_DEFAULT_HTML = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body {
+      margin: 0; padding: 32px 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #111418; color: #e2e8f0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 85vh; text-align: center;
+      box-sizing: border-box;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(16,185,129,0.15); color: #10b981;
+      border: 1px solid rgba(16,185,129,0.3); padding: 5px 14px;
+      border-radius: 999px; font-size: 12px; font-weight: 600; margin-bottom: 16px;
+    }
+    h2 { font-size: 20px; margin: 0 0 10px; color: #fff; font-weight: 700; }
+    p { font-size: 13.5px; color: #94a3b8; max-width: 420px; line-height: 1.6; margin: 0 0 24px; }
+    .features-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 460px; width: 100%; margin-bottom: 24px; text-align: left;
+    }
+    .feat-card {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 12px;
+    }
+    .feat-title { font-size: 12.5px; font-weight: 600; color: #10b981; margin-bottom: 4px; }
+    .feat-desc { font-size: 11.5px; color: #64748b; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div class="badge">⚡ Canvas Interactive Sandbox</div>
+  <h2>Ready for Interactive Artifacts</h2>
+  <p>Ask Kortex, Aura, or Verdant to design a web tool, interactive calculator, simulation, or visualization and it will run live right here.</p>
+  <div class="features-grid">
+    <div class="feat-card">
+      <div class="feat-title">📊 Live HTML & Apps</div>
+      <div class="feat-desc">Calculators, interactive forms, UI prototypes</div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-title">📈 Visual Analytics</div>
+      <div class="feat-desc">Dynamic charts, timelines, and data viewers</div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-title">📄 Document Preview</div>
+      <div class="feat-desc">Formatted executive reports, tables, specs</div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-title">💾 One-Click Export</div>
+      <div class="feat-desc">Download as PDF, Word (.doc), or HTML</div>
+    </div>
+  </div>
+</body>
+</html>`;
+
 function toggleCanvas(forceOpen = null) {
-  if (forceOpen !== null) {
-    canvasWorkspace.classList.toggle('open', forceOpen);
-  } else {
-    canvasWorkspace.classList.toggle('open');
+  const isOpen = forceOpen !== null ? forceOpen : !canvasWorkspace.classList.contains('open');
+  canvasWorkspace.classList.toggle('open', isOpen);
+  if (isOpen && (!canvasIframe.srcdoc || canvasIframe.srcdoc === 'about:blank')) {
+    if (latestCanvasCode) {
+      runInCanvas(latestCanvasCode);
+    } else {
+      canvasIframe.srcdoc = CANVAS_DEFAULT_HTML;
+    }
   }
 }
 
@@ -1617,7 +1699,7 @@ function renderClaudeArtifactCard(cleanText = '') {
 
 function renderBotActionsRowHTML(cleanText = '') {
   return `
-    <button class="msg-action-btn" onclick="toggleSpeech(this, \`${escapeQuote(cleanText)}\`)">
+    <button class="msg-action-btn" onclick="toggleSpeech(this)">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
         <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>

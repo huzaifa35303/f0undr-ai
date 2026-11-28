@@ -112,6 +112,7 @@ async function handleChat(req, res) {
       memories,
       screenContext: typeof body.screenContext === 'string' ? body.screenContext : '',
       conversation: messages,
+      webSearch: body.webSearch === true,
     });
     emit('done', { text: finalAnswer });
   } catch (err) {
