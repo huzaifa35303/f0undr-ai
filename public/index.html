@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>f0undr AI — Kortex 1 | Autonomous AI &amp; Real-Time Search by f0undr</title>
 
   <meta name="description" content="Kortex 1 by f0undr is an autonomous, universal conversational AI and real-time live web search engine built from first principles with zero API keys." />
@@ -273,6 +273,7 @@
         </div>
       </div>
     </aside>
+    <div class="sidebar-backdrop hidden" id="sidebarBackdrop" onclick="toggleSidebarMobile(false)" aria-label="Close navigation overlay"></div>
 
     <div class="main-workspace">
       <header class="chatgpt-header">
@@ -526,20 +527,32 @@
     </div>
 
     <aside class="canvas-workspace" id="canvasWorkspace">
+      <div class="canvas-mobile-handle" onclick="toggleCanvas(false)" aria-label="Tap to close canvas">
+        <div class="canvas-handle-bar"></div>
+      </div>
       <header class="canvas-header">
         <div class="canvas-title">
           <span>⚡</span>
           <span>Canvas Live Sandbox</span>
+          <span class="canvas-pill-tag">Artifact</span>
         </div>
-        <div style="display:flex;gap:8px;">
+        <div class="canvas-actions-bar">
+          <button class="canvas-action-btn" id="canvasExportPDFBtn" onclick="exportCanvasContent('pdf')" title="Download Canvas content as PDF">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+            <span>PDF</span>
+          </button>
+          <button class="canvas-action-btn" id="canvasExportDocBtn" onclick="exportCanvasContent('doc')" title="Download Canvas content as Word Doc (.doc)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            <span>Word Doc</span>
+          </button>
           <button class="icon-btn-ghost" id="refreshCanvasBtn" title="Rerun Canvas code">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M23 4v6h-6"></path>
               <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
             </svg>
           </button>
           <button class="icon-btn-ghost" id="closeCanvasBtn" title="Close Canvas">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
@@ -714,6 +727,20 @@ for chunk in response:
       </div>
       <p class="legal-modal-desc">In alignment with AppFlowy local-first principles, you own 100% of your data. Export your current chat or full archive to your machine anytime.</p>
       <div class="export-options-grid">
+        <button class="export-tile-btn" onclick="exportCurrentChat('pdf')">
+          <div class="export-tile-icon">📕</div>
+          <div class="export-tile-info">
+            <span class="export-tile-name">PDF Document (.pdf)</span>
+            <span class="export-tile-sub">Printable, executive-formatted PDF with headers and sources</span>
+          </div>
+        </button>
+        <button class="export-tile-btn" onclick="exportCurrentChat('doc')">
+          <div class="export-tile-icon">📝</div>
+          <div class="export-tile-info">
+            <span class="export-tile-name">Microsoft Word (.doc)</span>
+            <span class="export-tile-sub">Editable Word document compatible with MS Word, LibreOffice &amp; Google Docs</span>
+          </div>
+        </button>
         <button class="export-tile-btn" onclick="exportCurrentChat('markdown')">
           <div class="export-tile-icon">📄</div>
           <div class="export-tile-info">

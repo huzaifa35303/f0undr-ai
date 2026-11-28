@@ -3,7 +3,7 @@
    Provides offline resilience, instant asset caching, and background sync
    ========================================================================= */
 
-const CACHE_NAME = 'f0undr-ai-v1';
+const CACHE_NAME = 'f0undr-ai-v2';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',

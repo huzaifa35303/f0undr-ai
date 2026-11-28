@@ -361,7 +361,55 @@ window.exportCurrentChat = function(format = 'markdown') {
     return;
   }
 
-  const title = (currentThread.title || 'Conversation').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const cleanTitle = (currentThread.title || 'f0undr AI Conversation').trim();
+  const fileSafeTitle = cleanTitle.replace(/[^a-zA-Z0-9_-]/g, '_');
+
+  if (format === 'pdf') {
+    let html = `<h1>${escapeHtml(cleanTitle)}</h1>`;
+    html += `<p style="color:#64748b; font-size:10pt; margin-bottom:18px;">Exported from f0undr AI (${escapeHtml(currentModel)}) on ${new Date().toLocaleString()}</p>`;
+    currentThread.messages.forEach((m) => {
+      const isUser = m.role === 'user';
+      const roleName = isUser ? 'User' : (m.model || currentModel || 'f0undr AI');
+      const badgeColor = isUser ? '#3b82f6' : '#10b981';
+      html += `
+        <div style="margin-bottom:20px; page-break-inside:avoid;">
+          <div style="font-weight:700; color:${badgeColor}; font-size:10.5pt; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.04em;">
+            ${escapeHtml(roleName)}
+          </div>
+          <div style="font-size:11pt; line-height:1.6;">
+            ${renderMarkdown(cleanFollowUps(m.content))}
+          </div>
+        </div>
+      `;
+    });
+    window.exportAsPDF(cleanTitle, html);
+    closeExportModal();
+    return;
+  }
+
+  if (format === 'doc') {
+    let html = `<h1>${escapeHtml(cleanTitle)}</h1>`;
+    html += `<p style="color:#64748b; font-size:10pt; margin-bottom:18pt;">Exported from f0undr AI (${escapeHtml(currentModel)}) on ${new Date().toLocaleString()}</p>`;
+    currentThread.messages.forEach((m) => {
+      const isUser = m.role === 'user';
+      const roleName = isUser ? 'User' : (m.model || currentModel || 'f0undr AI');
+      const badgeColor = isUser ? '#1e40af' : '#065f46';
+      html += `
+        <div style="margin-bottom:18pt;">
+          <div style="font-weight:bold; color:${badgeColor}; font-size:11pt; margin-bottom:4pt;">
+            ${escapeHtml(roleName)}:
+          </div>
+          <div style="font-size:11pt; line-height:1.5;">
+            ${renderMarkdown(cleanFollowUps(m.content))}
+          </div>
+        </div>
+      `;
+    });
+    window.exportAsWordDoc(cleanTitle, html);
+    closeExportModal();
+    return;
+  }
+
   let blob, filename;
 
   if (format === 'markdown') {
@@ -380,10 +428,10 @@ window.exportCurrentChat = function(format = 'markdown') {
       md += `---\n\n`;
     });
     blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-    filename = `f0undr_${title}.md`;
+    filename = `f0undr_${fileSafeTitle}.md`;
   } else {
     blob = new Blob([JSON.stringify(currentThread, null, 2)], { type: 'application/json;charset=utf-8' });
-    filename = `f0undr_${title}.json`;
+    filename = `f0undr_${fileSafeTitle}.json`;
   }
 
   const url = URL.createObjectURL(blob);
@@ -923,6 +971,9 @@ function switchThread(id) {
   saveThreads();
   renderSidebarHistory();
   renderActiveThread();
+  if (window.innerWidth <= 900) {
+    toggleSidebarMobile(false);
+  }
 }
 window.switchThread = switchThread;
 
@@ -1009,6 +1060,13 @@ function renderActiveThread() {
         content.appendChild(thoughtBox);
       }
 
+      const artifactHtml = renderClaudeArtifactCard(msg.content);
+      if (artifactHtml) {
+        const artWrap = document.createElement('div');
+        artWrap.innerHTML = artifactHtml;
+        content.appendChild(artWrap.firstElementChild);
+      }
+
       const textDiv = document.createElement('div');
       textDiv.className = 'bot-prose';
       textDiv.innerHTML = renderMarkdown(cleanFollowUps(msg.content));
@@ -1049,22 +1107,7 @@ function renderActiveThread() {
 
       const actionsRow = document.createElement('div');
       actionsRow.className = 'bot-actions-row';
-      actionsRow.innerHTML = `
-        <button class="msg-action-btn" onclick="toggleSpeech(this, \`${escapeQuote(msg.content)}\`)">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-          </svg>
-          <span>Listen</span>
-        </button>
-        <button class="msg-action-btn" onclick="copyMessageText(this)">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-          </svg>
-          <span>Copy</span>
-        </button>
-      `;
+      actionsRow.innerHTML = renderBotActionsRowHTML(cleanFollowUps(msg.content));
       content.appendChild(actionsRow);
 
       row.appendChild(avatar);
@@ -1076,15 +1119,24 @@ function renderActiveThread() {
   scrollToBottom();
 }
 
-collapseSidebarBtn?.addEventListener('click', () => {
-  sidebar.classList.add('collapsed');
-  openSidebarBtn.style.display = 'flex';
-});
+window.toggleSidebarMobile = function(forceOpen = null) {
+  const isCollapsed = sidebar.classList.contains('collapsed');
+  const shouldOpen = forceOpen !== null ? forceOpen : isCollapsed;
+  const backdrop = document.getElementById('sidebarBackdrop');
 
-openSidebarBtn?.addEventListener('click', () => {
-  sidebar.classList.remove('collapsed');
-  openSidebarBtn.style.display = 'none';
-});
+  if (shouldOpen) {
+    sidebar.classList.remove('collapsed');
+    backdrop?.classList.remove('hidden');
+    if (openSidebarBtn) openSidebarBtn.style.display = 'none';
+  } else {
+    sidebar.classList.add('collapsed');
+    backdrop?.classList.add('hidden');
+    if (openSidebarBtn) openSidebarBtn.style.display = 'flex';
+  }
+};
+
+collapseSidebarBtn?.addEventListener('click', () => toggleSidebarMobile(false));
+openSidebarBtn?.addEventListener('click', () => toggleSidebarMobile(true));
 
 newChatBtn?.addEventListener('click', () => {
   if (isStreaming) return;
@@ -1318,8 +1370,10 @@ function renderMarkdown(md) {
   html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
   html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
   html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+  html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
   html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
 
   html = html.replace(/((?:\|[^\n]+\|\r?\n)+)/g, (match) => {
     const lines = match.trim().split('\n');
@@ -1337,12 +1391,555 @@ function renderMarkdown(md) {
     return tableHtml;
   });
 
-  html = html.replace(/^\- (.*$)/gim, '<li>$1</li>');
+  html = html.replace(/^\s*[\-\*]\s+(.*$)/gim, '<li>$1</li>');
+  html = html.replace(/^\s*\d+\.\s+(.*$)/gim, '<li>$1</li>');
   html = html.replace(/((?:<li>.*?<\/li>\s*)+)/gim, '<ul>$1</ul>');
   html = html.replace(/\n\n/g, '<br/><br/>');
 
   return html;
 }
+
+/* =========================================================================
+   CLAUDE-STYLE ARTIFACTS, PDF & DOCS GENERATION ENGINE
+   ========================================================================= */
+
+function extractDocTitle(text = '', fallback = 'f0undr Document') {
+  if (!text) return fallback;
+  const clean = cleanFollowUps(text);
+  const h1Match = clean.match(/^#\s+([^\n\r]+)/m);
+  if (h1Match && h1Match[1].trim()) return h1Match[1].replace(/[*_`#]/g, '').trim();
+  const h2Match = clean.match(/^##\s+([^\n\r]+)/m);
+  if (h2Match && h2Match[1].trim()) return h2Match[1].replace(/[*_`#]/g, '').trim();
+  const boldMatch = clean.match(/^\*\*([^*\n\r]+)\*\*/m);
+  if (boldMatch && boldMatch[1].trim()) return boldMatch[1].replace(/[*_`#]/g, '').trim();
+  const lines = clean.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (lines.length && lines[0].length <= 70 && !lines[0].startsWith('```')) {
+    return lines[0].replace(/[*_`#]/g, '').trim();
+  }
+  return fallback;
+}
+
+function shouldRenderArtifact(text = '') {
+  if (!text) return false;
+  const clean = cleanFollowUps(text);
+  const words = clean.trim().split(/\s+/).length;
+  const hasHeadings = /^#{1,3}\s+/m.test(clean);
+  const hasHtmlOrApp = /```(?:html)?\s*(<!DOCTYPE|<table|<canvas|<svg|<html>)/i.test(clean);
+  const hasDocKeywords = /\b(document|report|proposal|contract|agreement|guide|cheat\s*sheet|resume|cv|plan|essay|strategy|template|architecture|whitepaper|analysis)\b/i.test(clean);
+  return (hasHeadings && words >= 70) || hasHtmlOrApp || (hasDocKeywords && words >= 50) || words >= 200;
+}
+
+function renderClaudeArtifactCard(cleanText = '') {
+  if (!shouldRenderArtifact(cleanText)) return '';
+  const current = getActiveThread();
+  const title = extractDocTitle(cleanText, current?.title || 'f0undr AI Document');
+  const words = cleanText.trim().split(/\s+/).length;
+  const readTime = Math.max(1, Math.round(words / 190));
+  const hasHtml = /```(?:html)?\s*(<!DOCTYPE|<table|<canvas|<svg|<html>)/i.test(cleanText);
+  const hasTable = cleanText.includes('|---') || cleanText.includes('| ---');
+
+  let icon = '📄';
+  let typeLabel = 'Document';
+  if (hasHtml) {
+    icon = '⚡';
+    typeLabel = 'Canvas Web App';
+  } else if (hasTable) {
+    icon = '📊';
+    typeLabel = 'Structured Report';
+  }
+
+  return `
+    <div class="claude-artifact-card" data-doc-title="${escapeHtml(title)}">
+      <div class="artifact-card-header">
+        <div class="artifact-card-left">
+          <div class="artifact-card-badge-icon">${icon}</div>
+          <div class="artifact-card-info">
+            <div class="artifact-card-title">${escapeHtml(title)}</div>
+            <div class="artifact-card-meta">
+              <span class="artifact-type-tag">${typeLabel}</span>
+              <span class="meta-separator">•</span>
+              <span>${words.toLocaleString()} words</span>
+              <span class="meta-separator">•</span>
+              <span>${readTime} min read</span>
+            </div>
+          </div>
+        </div>
+        <div class="artifact-card-actions">
+          <button class="artifact-action-btn primary" onclick="exportMessageDocument(this, 'pdf')" title="Download as publication-ready PDF">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="12" y1="18" x2="12" y2="12"></line>
+              <line x1="9" y1="15" x2="15" y2="15"></line>
+            </svg>
+            <span>Download PDF</span>
+          </button>
+          <button class="artifact-action-btn" onclick="exportMessageDocument(this, 'doc')" title="Download editable Word document (.doc)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            <span>Word Doc</span>
+          </button>
+          <button class="artifact-action-btn" onclick="exportMessageDocument(this, 'markdown')" title="Download Markdown file (.md)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            <span>Markdown</span>
+          </button>
+          <button class="artifact-action-btn highlight" onclick="previewArtifactInCanvas(this)" title="Open in Canvas Sandbox">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="15" y1="3" x2="15" y2="21"></line>
+            </svg>
+            <span>Canvas</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderBotActionsRowHTML(cleanText = '') {
+  return `
+    <button class="msg-action-btn" onclick="toggleSpeech(this, \`${escapeQuote(cleanText)}\`)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      </svg>
+      <span>Listen</span>
+    </button>
+    <button class="msg-action-btn" onclick="copyMessageText(this)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+      </svg>
+      <span>Copy</span>
+    </button>
+    <button class="msg-action-btn" onclick="exportMessageDocument(this, 'pdf')" title="Download as printable PDF">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+        <line x1="12" y1="18" x2="12" y2="12"></line>
+        <line x1="9" y1="15" x2="15" y2="15"></line>
+      </svg>
+      <span>PDF</span>
+    </button>
+    <button class="msg-action-btn" onclick="exportMessageDocument(this, 'doc')" title="Download as Word doc (.doc)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+        <line x1="16" y1="13" x2="8" y2="13"></line>
+        <line x1="16" y1="17" x2="8" y2="17"></line>
+      </svg>
+      <span>Word</span>
+    </button>
+    <button class="msg-action-btn" onclick="exportMessageDocument(this, 'markdown')" title="Download as Markdown file (.md)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+      </svg>
+      <span>MD</span>
+    </button>
+  `;
+}
+
+window.exportAsPDF = function(title = 'f0undr Document', htmlOrProse = '') {
+  const docTitle = (title || 'f0undr Document').replace(/[^\w\s-]/g, '').trim() || 'f0undr Document';
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentWindow.document;
+  doc.open();
+  doc.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>${escapeHtml(docTitle)} - f0undr AI</title>
+      <style>
+        @page {
+          size: A4 portrait;
+          margin: 20mm 18mm 20mm 18mm;
+        }
+        * { box-sizing: border-box; }
+        body {
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+          color: #0f172a;
+          background: #ffffff;
+          line-height: 1.65;
+          font-size: 11pt;
+          margin: 0;
+          padding: 0;
+        }
+        .doc-header {
+          border-bottom: 2px solid #10b981;
+          padding-bottom: 12px;
+          margin-bottom: 24px;
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-end;
+        }
+        .doc-logo {
+          font-size: 16pt;
+          font-weight: 800;
+          color: #064e3b;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .doc-meta {
+          font-size: 9pt;
+          color: #64748b;
+          text-align: right;
+          line-height: 1.4;
+        }
+        h1 {
+          font-size: 22pt;
+          font-weight: 800;
+          color: #047857;
+          margin: 0 0 16px 0;
+          line-height: 1.25;
+          border-bottom: 1px solid #e2e8f0;
+          padding-bottom: 8px;
+        }
+        h2 {
+          font-size: 15pt;
+          font-weight: 700;
+          color: #1e293b;
+          margin: 22px 0 10px 0;
+          page-break-after: avoid;
+        }
+        h3 {
+          font-size: 12.5pt;
+          font-weight: 600;
+          color: #334155;
+          margin: 16px 0 6px 0;
+          page-break-after: avoid;
+        }
+        p, ul, ol {
+          margin: 0 0 12px 0;
+        }
+        ul, ol {
+          padding-left: 24px;
+        }
+        li {
+          margin-bottom: 5px;
+        }
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          margin: 16px 0;
+          font-size: 10pt;
+          page-break-inside: avoid;
+        }
+        th, td {
+          border: 1px solid #cbd5e1;
+          padding: 8px 12px;
+          text-align: left;
+        }
+        th {
+          background-color: #f1f5f9;
+          font-weight: 700;
+          color: #0f172a;
+        }
+        tr:nth-child(even) td {
+          background-color: #f8fafc;
+        }
+        blockquote {
+          border-left: 4px solid #10b981;
+          background: #f0fdf4;
+          margin: 14px 0;
+          padding: 10px 16px;
+          color: #166534;
+          border-radius: 0 6px 6px 0;
+          page-break-inside: avoid;
+        }
+        pre {
+          background: #0f172a;
+          color: #f8fafc;
+          padding: 12px 16px;
+          border-radius: 6px;
+          font-family: Consolas, Menlo, Monaco, monospace;
+          font-size: 9.5pt;
+          line-height: 1.45;
+          overflow-x: auto;
+          page-break-inside: avoid;
+          margin: 14px 0;
+        }
+        code {
+          font-family: Consolas, Menlo, Monaco, monospace;
+          font-size: 9.5pt;
+          background: #f1f5f9;
+          color: #0f172a;
+          padding: 2px 5px;
+          border-radius: 4px;
+        }
+        pre code {
+          background: transparent;
+          color: inherit;
+          padding: 0;
+        }
+        .doc-footer {
+          margin-top: 36px;
+          border-top: 1px solid #e2e8f0;
+          padding-top: 10px;
+          display: flex;
+          justify-content: space-between;
+          font-size: 8.5pt;
+          color: #94a3b8;
+          page-break-inside: avoid;
+        }
+        @media print {
+          body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="doc-header">
+        <div class="doc-logo">⚡ f0undr AI</div>
+        <div class="doc-meta">
+          <div><strong>Engine:</strong> ${currentModel || 'Kortex 1'}</div>
+          <div><strong>Generated:</strong> ${new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</div>
+        </div>
+      </div>
+      <main>
+        ${htmlOrProse}
+      </main>
+      <div class="doc-footer">
+        <span>f0undr AI — Autonomous Intelligence &amp; Live Search</span>
+        <span>https://ai.f0undrteam.site</span>
+      </div>
+    </body>
+    </html>
+  `);
+  doc.close();
+
+  setTimeout(() => {
+    try {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    } catch (err) {
+      console.error('Print iframe error:', err);
+    }
+    setTimeout(() => {
+      try { document.body.removeChild(iframe); } catch {}
+    }, 2500);
+  }, 350);
+};
+
+window.exportAsWordDoc = function(title = 'f0undr Document', htmlOrProse = '') {
+  const docTitle = (title || 'f0undr Document').replace(/[^\w\s-]/g, '').trim() || 'f0undr Document';
+  const wordHtml = `
+    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+    <head>
+      <meta charset="utf-8">
+      <title>${escapeHtml(docTitle)}</title>
+      <!--[if gte mso 9]>
+      <xml>
+      <w:WordDocument>
+        <w:View>Print</w:View>
+        <w:Zoom>100</w:Zoom>
+        <w:DoNotOptimizeForBrowser/>
+      </w:WordDocument>
+      </xml>
+      <![endif]-->
+      <style>
+        @page Section1 {
+          size: 8.5in 11.0in;
+          margin: 1.0in 1.0in 1.0in 1.0in;
+          mso-header-margin: 0.5in;
+          mso-footer-margin: 0.5in;
+          mso-paper-source: 0;
+        }
+        div.Section1 { page: Section1; }
+        body {
+          font-family: 'Calibri', 'Segoe UI', Arial, sans-serif;
+          font-size: 11pt;
+          line-height: 1.5;
+          color: #1f2937;
+        }
+        h1 {
+          font-size: 22pt;
+          font-weight: bold;
+          color: #064e3b;
+          border-bottom: 2pt solid #10b981;
+          padding-bottom: 6pt;
+          margin-top: 16pt;
+          margin-bottom: 10pt;
+          mso-outline-level: 1;
+        }
+        h2 {
+          font-size: 16pt;
+          font-weight: bold;
+          color: #111827;
+          margin-top: 14pt;
+          margin-bottom: 6pt;
+          mso-outline-level: 2;
+        }
+        h3 {
+          font-size: 13pt;
+          font-weight: bold;
+          color: #374151;
+          margin-top: 10pt;
+          margin-bottom: 4pt;
+          mso-outline-level: 3;
+        }
+        p { margin: 0 0 8pt 0; }
+        ul, ol { margin: 0 0 10pt 0; padding-left: 20pt; }
+        li { margin-bottom: 4pt; }
+        table {
+          border-collapse: collapse;
+          width: 100%;
+          margin: 12pt 0;
+          font-size: 10pt;
+        }
+        th, td {
+          border: 1pt solid #cbd5e1;
+          padding: 6pt 8pt;
+          text-align: left;
+        }
+        th {
+          background-color: #f1f5f9;
+          font-weight: bold;
+          color: #0f172a;
+        }
+        blockquote {
+          border-left: 3.5pt solid #10b981;
+          background-color: #f0fdf4;
+          margin: 10pt 0;
+          padding: 8pt 12pt;
+          color: #166534;
+          font-style: italic;
+        }
+        pre {
+          background-color: #f8fafc;
+          border: 1pt solid #e2e8f0;
+          padding: 10pt;
+          font-family: Consolas, 'Courier New', monospace;
+          font-size: 9.5pt;
+          margin: 10pt 0;
+        }
+        code {
+          font-family: Consolas, monospace;
+          font-size: 9.5pt;
+          background-color: #f1f5f9;
+          padding: 1pt 3pt;
+        }
+        .doc-footer-note {
+          color: #94a3b8;
+          font-size: 8.5pt;
+          margin-top: 24pt;
+          border-top: 1pt solid #e2e8f0;
+          padding-top: 8pt;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="Section1">
+        <div style="font-size:16pt; font-weight:bold; color:#064e3b; margin-bottom:12pt;">
+          ⚡ f0undr AI — Document Export
+        </div>
+        ${htmlOrProse}
+        <div class="doc-footer-note">
+          Exported from f0undr AI (${currentModel || 'Kortex 1'}) on ${new Date().toLocaleString()} • https://ai.f0undrteam.site
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `${docTitle}.doc`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+
+window.exportAsMarkdown = function(title = 'f0undr Document', mdText = '') {
+  const docTitle = (title || 'f0undr Document').replace(/[^\w\s-]/g, '').trim() || 'f0undr Document';
+  const blob = new Blob([mdText], { type: 'text/markdown;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `${docTitle}.md`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+
+window.exportMessageDocument = function(btn, format = 'pdf') {
+  const row = btn.closest('.message-row');
+  if (!row) return;
+  const prose = row.querySelector('.bot-prose');
+  const contentHtml = prose ? prose.innerHTML : '';
+  const rawText = prose ? prose.innerText : '';
+  const title = extractDocTitle(rawText, currentThread?.title || 'f0undr Document');
+
+  if (format === 'pdf') {
+    window.exportAsPDF(title, contentHtml);
+  } else if (format === 'doc') {
+    window.exportAsWordDoc(title, contentHtml);
+  } else if (format === 'markdown') {
+    window.exportAsMarkdown(title, rawText);
+  } else if (format === 'text') {
+    const blob = new Blob([rawText], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${title}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+};
+
+window.previewArtifactInCanvas = function(btn) {
+  const row = btn.closest('.message-row');
+  if (!row) return;
+  const prose = row.querySelector('.bot-prose');
+  const codeBlock = prose?.querySelector('pre code');
+  let code = codeBlock ? codeBlock.innerText : '';
+  if (!code || !code.includes('<')) {
+    code = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:system-ui,-apple-system,sans-serif;background:#0d1117;color:#e6edf3;padding:24px;line-height:1.6}h1,h2,h3{color:#3fb950}table{border-collapse:collapse;width:100%}th,td{border:1px solid #30363d;padding:8px}th{background:#161b22}</style></head><body>${prose ? prose.innerHTML : ''}</body></html>`;
+  }
+  runInCanvas(code);
+};
+
+window.exportCanvasContent = function(format = 'pdf') {
+  if (!latestCanvasCode) {
+    alert('No Canvas content is loaded yet. Run or open an artifact in Canvas first.');
+    return;
+  }
+  const current = getActiveThread();
+  const title = (current?.title || 'Canvas Project') + ' - Canvas Export';
+  if (format === 'pdf') {
+    window.exportAsPDF(title, latestCanvasCode);
+  } else if (format === 'doc') {
+    window.exportAsWordDoc(title, latestCanvasCode);
+  } else {
+    const blob = new Blob([latestCanvasCode], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${title}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+};
 
 chatForm.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -1520,23 +2117,15 @@ chatForm.addEventListener('submit', async (e) => {
               botUI.content.appendChild(sourcesBox);
             }
 
+            const artifactHtml = renderClaudeArtifactCard(cleanText);
+            if (artifactHtml) {
+              const artWrap = document.createElement('div');
+              artWrap.innerHTML = artifactHtml;
+              botUI.content.insertBefore(artWrap.firstElementChild, botUI.textDiv);
+            }
+
             botUI.actionsRow.style.display = 'flex';
-            botUI.actionsRow.innerHTML = `
-              <button class="msg-action-btn" onclick="toggleSpeech(this, \`${escapeQuote(cleanText)}\`)">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                </svg>
-                <span>Listen</span>
-              </button>
-              <button class="msg-action-btn" onclick="copyMessageText(this)">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                </svg>
-                <span>Copy</span>
-              </button>
-            `;
+            botUI.actionsRow.innerHTML = renderBotActionsRowHTML(cleanText);
 
             const matchHtml = cleanText.match(/```(?:html)?\s*(<!DOCTYPE[\s\S]*?)```/i);
             if (matchHtml && matchHtml[1]) {
@@ -1591,6 +2180,18 @@ loadThreads();
 renderSidebarHistory();
 renderActiveThread();
 checkCookieConsent();
+
+if (window.innerWidth <= 900) {
+  sidebar.classList.add('collapsed');
+  if (openSidebarBtn) openSidebarBtn.style.display = 'flex';
+  document.getElementById('sidebarBackdrop')?.classList.add('hidden');
+}
+
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 900) {
+    document.getElementById('sidebarBackdrop')?.classList.add('hidden');
+  }
+});
 
 /* =========================================================================
    PWA SERVICE WORKER REGISTRATION & INSTALL PROMPT

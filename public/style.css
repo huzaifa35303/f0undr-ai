@@ -30,6 +30,7 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans);
   height: 100vh;
+  height: 100dvh;
   display: flex;
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
@@ -40,6 +41,7 @@ body {
   display: flex;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -2373,29 +2375,527 @@ body {
   white-space: pre;
 }
 
-@media (max-width: 900px) {
+/* =========================================================================
+   SIDEBAR BACKDROP & DRAWER OVERLAY (MOBILE & TABLET)
+   ========================================================================= */
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 998;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.25s ease;
+}
+
+.sidebar-backdrop.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* =========================================================================
+   CLAUDE-STYLE ARTIFACTS & DOCUMENT CARDS
+   ========================================================================= */
+.claude-artifact-card {
+  margin: 12px 0 16px 0;
+  background: linear-gradient(135deg, rgba(24, 24, 27, 0.95), rgba(9, 9, 11, 0.98));
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), 0 0 16px rgba(16, 185, 129, 0.08);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.claude-artifact-card:hover {
+  border-color: rgba(16, 185, 129, 0.55);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5), 0 0 22px rgba(16, 185, 129, 0.16);
+}
+
+.artifact-card-header {
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.artifact-card-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.artifact-card-badge-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(5, 150, 105, 0.25));
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.artifact-card-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.artifact-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f4f4f5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.01em;
+}
+
+.artifact-card-meta {
+  font-size: 11.5px;
+  color: #a1a1aa;
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.artifact-type-tag {
+  color: #34d399;
+  font-weight: 500;
+}
+
+.meta-separator {
+  color: #52525b;
+}
+
+.artifact-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.artifact-action-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e4e4e7;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.artifact-action-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.artifact-action-btn.primary {
+  background: #10b981;
+  color: #052e16;
+  border-color: #10b981;
+  font-weight: 600;
+}
+
+.artifact-action-btn.primary:hover {
+  background: #34d399;
+  border-color: #34d399;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+}
+
+.artifact-action-btn.highlight {
+  border-color: rgba(59, 130, 246, 0.4);
+  color: #60a5fa;
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.artifact-action-btn.highlight:hover {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: rgba(59, 130, 246, 0.6);
+  color: #93c5fd;
+}
+
+/* =========================================================================
+   CANVAS ACTIONS BAR & MOBILE HANDLE
+   ========================================================================= */
+.canvas-actions-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.canvas-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #e4e4e7;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.canvas-action-btn:hover {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #34d399;
+}
+
+.canvas-pill-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.canvas-mobile-handle {
+  display: none;
+  width: 100%;
+  padding: 8px 0;
+  justify-content: center;
+  cursor: pointer;
+  background: #171717;
+}
+
+.canvas-handle-bar {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* =========================================================================
+   DEVICE-SPECIFIC RESPONSIVE OPTIMIZATION
+   ========================================================================= */
+
+/* 1. Mobile Phones (< 640px) */
+@media (max-width: 640px) {
+  body {
+    height: 100dvh;
+  }
+
+  .chatgpt-layout {
+    height: 100dvh;
+  }
+
   .chatgpt-sidebar {
     position: fixed;
     top: 0;
     left: 0;
     bottom: 0;
-    z-index: 50;
+    width: min(300px, 84vw);
+    z-index: 1000;
+    margin-left: 0 !important;
+    transform: translateX(0);
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 4px 0 28px rgba(0, 0, 0, 0.7);
   }
+
+  .chatgpt-sidebar.collapsed {
+    transform: translateX(-100%);
+  }
+
+  .chatgpt-header {
+    height: 52px;
+    padding: 0 10px;
+  }
+
+  .model-selector-chip {
+    display: none;
+  }
+
+  .model-selector-btn {
+    padding: 4px 8px;
+    font-size: 12.5px;
+  }
+
+  .tone-selector-btn {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .live-copilot-toggle-btn span:last-child {
+    display: none;
+  }
+
+  .live-copilot-toggle-btn {
+    padding: 6px;
+  }
+
+  .canvas-btn-label {
+    display: none;
+  }
+
+  .chat-thread {
+    padding: 12px 10px 140px 10px;
+  }
+
+  .welcome-logo {
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+  }
+
+  .welcome-heading {
+    font-size: 21px;
+    line-height: 1.28;
+  }
+
+  .welcome-sub {
+    font-size: 13px;
+    margin-bottom: 24px;
+  }
+
+  .chatgpt-pills-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .pill-card {
+    padding: 12px 14px;
+    min-height: 48px;
+  }
+
+  .message-row {
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .user-bubble {
+    max-width: 92%;
+    font-size: 14.5px;
+    padding: 10px 14px;
+  }
+
+  .bot-content {
+    font-size: 14.5px;
+  }
+
+  .bot-avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+
+  .bot-actions-row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .msg-action-btn {
+    padding: 6px 9px;
+    font-size: 11.5px;
+    min-height: 32px;
+  }
+
+  .artifact-card-header {
+    padding: 10px 12px;
+  }
+
+  .artifact-card-badge-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
+
+  .artifact-card-title {
+    font-size: 13px;
+  }
+
+  .artifact-card-actions {
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  .artifact-action-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .chatgpt-input-container {
+    padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 10px)) 10px;
+  }
+
+  .chatgpt-input-box {
+    border-radius: 22px;
+    padding: 6px 10px;
+  }
+
+  .chatgpt-textarea {
+    font-size: 16px !important; /* Prevents auto-zoom in mobile Safari & Chrome */
+    max-height: 120px;
+  }
+
+  .submit-circle-btn {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+
   .canvas-workspace.open {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    width: 100%;
-    z-index: 100;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 1050;
+    min-width: 0;
   }
+
+  .canvas-mobile-handle {
+    display: flex;
+  }
+
+  .legal-modal-card,
+  .api-keys-card,
+  .memory-modal-card,
+  .export-modal-card {
+    width: 95vw;
+    max-height: 88dvh;
+    padding: 16px;
+    margin: 8px;
+  }
+
   .cookie-consent-banner {
     flex-direction: column;
     align-items: flex-start;
+    padding: 12px 14px;
+    gap: 10px;
   }
+
   .cookie-consent-actions {
     width: 100%;
     justify-content: flex-end;
+  }
+}
+
+/* 2. Tablets (641px - 1024px) */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .chatgpt-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 260px;
+    z-index: 999;
+    margin-left: 0 !important;
+    transform: translateX(0);
+    transition: transform 0.25s ease;
+    box-shadow: 4px 0 20px rgba(0, 0, 0, 0.5);
+  }
+
+  .chatgpt-sidebar.collapsed {
+    transform: translateX(-100%);
+  }
+
+  .chatgpt-pills-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .canvas-workspace.open {
+    width: 48%;
+    min-width: 320px;
+  }
+
+  .chatgpt-input-box {
+    max-width: 700px;
+  }
+
+  .chat-thread {
+    padding: 20px 20px 140px 20px;
+  }
+
+  .legal-modal-card,
+  .api-keys-card,
+  .memory-modal-card,
+  .export-modal-card {
+    width: 86vw;
+    max-width: 640px;
+  }
+}
+
+/* 3. Desktops & Laptops (>= 1025px) */
+@media (min-width: 1025px) {
+  .chat-thread {
+    max-width: 860px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 24px 24px 150px 24px;
+  }
+
+  .chatgpt-input-container {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  .canvas-workspace.open {
+    width: 50%;
+    min-width: 460px;
+  }
+
+  .chatgpt-sidebar {
+    position: relative;
+    transform: none !important;
+  }
+
+  .sidebar-backdrop {
+    display: none !important;
+  }
+}
+
+/* 4. Print Media Rules */
+@media print {
+  .chatgpt-sidebar,
+  .chatgpt-header,
+  .chatgpt-input-container,
+  .sidebar-backdrop,
+  .canvas-workspace,
+  .cookie-consent-banner,
+  .jarvis-live-hud,
+  .bot-actions-row,
+  .follow-up-container {
+    display: none !important;
+  }
+
+  body, .chatgpt-layout, .main-workspace, .chat-thread {
+    background: #fff !important;
+    color: #000 !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
   }
 }
