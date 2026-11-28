@@ -4,6 +4,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config } from './lib/config.js';
 import { answer } from './lib/answer.js';
+import { validateApiKey, listApiKeys, generateApiKey, revokeApiKey } from './lib/keys.js';
 
 const PUBLIC_DIR = fileURLToPath(new URL('./public/', import.meta.url));
 
@@ -105,7 +106,7 @@ async function handleChat(req, res) {
     const selectedTone = ['casual', 'direct', 'expert', 'eli5', 'legal-guardian', 'seo-architect', 'code-reviewer'].includes(body.tone) ? body.tone : 'casual';
     const memories = Array.isArray(body.memories) ? body.memories : [];
 
-    const finalAnswer = await answer(question, emit, {
+    finalAnswer = await answer(question, emit, {
       model: selectedModel,
       tone: selectedTone,
       memories,
@@ -117,6 +118,160 @@ async function handleChat(req, res) {
     emit('error', { message: err.message });
   } finally {
     if (isOpen && !res.writableEnded) res.end();
+  }
+}
+
+/* =========================================================================
+   OPENAI & GEMINI SDK COMPATIBLE ROUTE (/v1/chat/completions)
+   Supports standard headers: Authorization: Bearer f0undr-...
+   ========================================================================= */
+async function handleOpenAIChat(req, res) {
+  const authHeader = req.headers['authorization'] || '';
+  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+
+  const keyRecord = await validateApiKey(token);
+  if (!keyRecord) {
+    applySecurityHeaders(res, { 'content-type': 'application/json' });
+    res.writeHead(401);
+    return res.end(JSON.stringify({
+      error: {
+        message: 'Invalid or missing API key. Use a valid key starting with f0undr-kortex-, f0undr-aura-, or f0undr-verdant-.',
+        type: 'invalid_request_error',
+        code: 'invalid_api_key'
+      }
+    }));
+  }
+
+  let body;
+  try {
+    const raw = await readBody(req);
+    body = JSON.parse(raw);
+  } catch {
+    applySecurityHeaders(res, { 'content-type': 'application/json' });
+    res.writeHead(400);
+    return res.end(JSON.stringify({ error: { message: 'Invalid JSON payload' } }));
+  }
+
+  const messages = Array.isArray(body.messages) ? body.messages : [];
+  const lastUserMsg = [...messages].reverse().find((m) => m.role === 'user');
+  const question = lastUserMsg ? lastUserMsg.content : (body.prompt || '');
+
+  if (!question || !question.trim()) {
+    applySecurityHeaders(res, { 'content-type': 'application/json' });
+    res.writeHead(400);
+    return res.end(JSON.stringify({ error: { message: 'Messages array with user question is required' } }));
+  }
+
+  // Model selection: key priority or requested model
+  let selectedModel = keyRecord.model || body.model || 'kortex-1';
+  if (!['kortex-1', 'verdant-1', 'aura-1'].includes(selectedModel)) {
+    selectedModel = 'kortex-1';
+  }
+
+  const memories = Array.isArray(body.memories) ? body.memories : [];
+  const isStream = Boolean(body.stream);
+  const completionId = `chatcmpl-${Date.now()}`;
+  const createdTime = Math.floor(Date.now() / 1000);
+
+  if (isStream) {
+    applySecurityHeaders(res, {
+      'content-type': 'text/event-stream; charset=utf-8',
+      'cache-control': 'no-cache, no-transform',
+      connection: 'keep-alive',
+      'access-control-allow-origin': '*',
+    });
+    res.writeHead(200);
+
+    let isOpen = true;
+    req.on('close', () => { isOpen = false; });
+
+    const emitChunk = (textDelta) => {
+      if (isOpen && !res.writableEnded) {
+        const chunk = {
+          id: completionId,
+          object: 'chat.completion.chunk',
+          created: createdTime,
+          model: selectedModel,
+          choices: [
+            {
+              index: 0,
+              delta: { content: textDelta },
+              finish_reason: null,
+            }
+          ]
+        };
+        res.write(`data: ${JSON.stringify(chunk)}\n\n`);
+      }
+    };
+
+    try {
+      await answer(question, (event, data) => {
+        if (event === 'token' && data.text) {
+          emitChunk(data.text);
+        }
+      }, {
+        model: selectedModel,
+        tone: body.tone || 'casual',
+        memories,
+        conversation: messages,
+      });
+
+      if (isOpen && !res.writableEnded) {
+        const finalChunk = {
+          id: completionId,
+          object: 'chat.completion.chunk',
+          created: createdTime,
+          model: selectedModel,
+          choices: [{ index: 0, delta: {}, finish_reason: 'stop' }]
+        };
+        res.write(`data: ${JSON.stringify(finalChunk)}\n\n`);
+        res.write('data: [DONE]\n\n');
+      }
+    } catch (err) {
+      if (isOpen && !res.writableEnded) {
+        res.write(`data: ${JSON.stringify({ error: err.message })}\n\n`);
+      }
+    } finally {
+      if (isOpen && !res.writableEnded) res.end();
+    }
+  } else {
+    // Non-streaming JSON response
+    try {
+      const fullAnswer = await answer(question, () => {}, {
+        model: selectedModel,
+        tone: body.tone || 'casual',
+        memories,
+        conversation: messages,
+      });
+
+      applySecurityHeaders(res, { 'content-type': 'application/json' });
+      res.writeHead(200);
+      return res.end(JSON.stringify({
+        id: completionId,
+        object: 'chat.completion',
+        created: createdTime,
+        model: selectedModel,
+        choices: [
+          {
+            index: 0,
+            message: {
+              role: 'assistant',
+              content: fullAnswer,
+            },
+            finish_reason: 'stop'
+          }
+        ],
+        usage: {
+          prompt_tokens: Math.ceil(question.length / 4),
+          completion_tokens: Math.ceil(fullAnswer.length / 4),
+          total_tokens: Math.ceil((question.length + fullAnswer.length) / 4)
+        }
+      }));
+    } catch (err) {
+      applySecurityHeaders(res, { 'content-type': 'application/json' });
+      res.writeHead(500);
+      return res.end(JSON.stringify({ error: { message: err.message } }));
+    }
   }
 }
 
@@ -174,6 +329,52 @@ const server = createServer(async (req, res) => {
 
     if (req.method === 'POST' && req.url === '/api/chat') {
       return await handleChat(req, res);
+    }
+
+    /* === V1 OPENAI & GEMINI COMPATIBILITY ROUTE === */
+    if (req.method === 'POST' && (req.url === '/v1/chat/completions' || req.url === '/api/v1/chat/completions')) {
+      return await handleOpenAIChat(req, res);
+    }
+
+    if (req.method === 'GET' && (req.url === '/v1/models' || req.url === '/api/v1/models')) {
+      applySecurityHeaders(res, { 'content-type': 'application/json' });
+      res.writeHead(200);
+      return res.end(JSON.stringify({
+        object: 'list',
+        data: [
+          { id: 'kortex-1', object: 'model', created: 1700000000, owned_by: 'f0undr', description: 'Universal reasoning, search & code' },
+          { id: 'aura-1', object: 'model', created: 1700000000, owned_by: 'f0undr', description: 'Empathetic conversation & human voice' },
+          { id: 'verdant-1', object: 'model', created: 1700000000, owned_by: 'f0undr', description: 'Living systems, earth science & simulations' }
+        ]
+      }));
+    }
+
+    /* === API KEY MANAGEMENT ROUTES === */
+    if (req.method === 'GET' && req.url === '/api/keys') {
+      const keys = await listApiKeys();
+      applySecurityHeaders(res, { 'content-type': 'application/json' });
+      res.writeHead(200);
+      return res.end(JSON.stringify({ keys }));
+    }
+
+    if (req.method === 'POST' && req.url === '/api/keys/generate') {
+      const raw = await readBody(req);
+      let payload = {};
+      try { payload = JSON.parse(raw); } catch {}
+      const created = await generateApiKey(payload.name || 'Developer Key', payload.model || 'kortex-1');
+      applySecurityHeaders(res, { 'content-type': 'application/json' });
+      res.writeHead(200);
+      return res.end(JSON.stringify(created));
+    }
+
+    if (req.method === 'POST' && req.url === '/api/keys/revoke') {
+      const raw = await readBody(req);
+      let payload = {};
+      try { payload = JSON.parse(raw); } catch {}
+      const success = await revokeApiKey(payload.id);
+      applySecurityHeaders(res, { 'content-type': 'application/json' });
+      res.writeHead(200);
+      return res.end(JSON.stringify({ success }));
     }
 
     if (req.method === 'GET' && req.url === '/api/health') {

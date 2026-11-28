@@ -99,6 +99,19 @@ function updateMemoryBadge() {
   if (badge) badge.textContent = String(memories.length);
 }
 
+function showMemoryToast(fact = '') {
+  let toast = document.getElementById('memoryToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'memoryToast';
+    toast.className = 'memory-toast-chip';
+    document.body.appendChild(toast);
+  }
+  toast.innerHTML = `<span>🧠</span> <span>Remembered: <em>${escapeHtml(fact)}</em></span>`;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3800);
+}
+
 let threads = [];
 let activeThreadId = null;
 let isStreaming = false;
@@ -263,6 +276,27 @@ const COOKIE_CONSENT_KEY = 'f0undr_cookie_consent';
 const cookieConsentBanner = document.getElementById('cookieConsentBanner');
 const legalModal = document.getElementById('legalModal');
 const exportModal = document.getElementById('exportModal');
+const apiKeysModal = document.getElementById('apiKeysModal');
+
+window.openApiKeysModal = function() {
+  apiKeysModal?.classList.add('open');
+};
+
+window.closeApiKeysModal = function(e) {
+  if (e) e.stopPropagation();
+  apiKeysModal?.classList.remove('open');
+};
+
+window.copyApiKey = function(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  input.select();
+  navigator.clipboard.writeText(input.value).then(() => {
+    const originalText = btn.textContent;
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => { btn.textContent = originalText; }, 2000);
+  });
+};
 
 window.checkCookieConsent = function() {
   try {
@@ -413,6 +447,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeLegalModal();
     closeExportModal();
+    closeApiKeysModal();
     toggleMemoryModal(false);
     modelPickerContainer?.classList.remove('open');
     tonePickerContainer?.classList.remove('open');
@@ -1418,6 +1453,7 @@ chatForm.addEventListener('submit', async (e) => {
             if (!memories.includes(payload.fact)) {
               memories.push(payload.fact);
               saveMemories();
+              showMemoryToast(payload.fact);
             }
           }
 

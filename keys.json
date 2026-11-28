@@ -1,0 +1,32 @@
+[
+  {
+    "id": "key_kortex_1795271628429",
+    "name": "Kortex 1 Primary Key",
+    "model": "kortex-1",
+    "prefix": "f0undr-kortex-28...",
+    "hash": "13037b5b875ace8c08d7efa2ee6de3b8624df23a3dac21a199da642511517bd7",
+    "createdAt": "2026-11-21T14:33:48.429Z",
+    "lastUsedAt": "2026-11-21T14:38:04.490Z",
+    "status": "active"
+  },
+  {
+    "id": "key_aura_1795271628437",
+    "name": "Aura 1 Empathy Key",
+    "model": "aura-1",
+    "prefix": "f0undr-aura-76a4...",
+    "hash": "368f6977ecca7892216e2e25ab4f51df8a740578cd90094f788121ac6cd2c61b",
+    "createdAt": "2026-11-21T14:33:48.437Z",
+    "lastUsedAt": "2026-11-21T14:38:26.577Z",
+    "status": "active"
+  },
+  {
+    "id": "key_verdant_1795271628447",
+    "name": "Verdant 1 Earth Key",
+    "model": "verdant-1",
+    "prefix": "f0undr-verdant-b...",
+    "hash": "efa0ee1cfaa8cced9d543f91ea2d3c1013bcc4a452ec958118299de69a7304e1",
+    "createdAt": "2026-11-21T14:33:48.447Z",
+    "lastUsedAt": null,
+    "status": "active"
+  }
+]
