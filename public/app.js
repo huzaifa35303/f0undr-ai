@@ -38,25 +38,25 @@ const MODELS = {
     name: 'Kortex 1',
     icon: '⚡',
     badge: 'by f0undr',
-    tier: 'Kortex 1 Flagship',
-    placeholder: 'Ask Kortex 1 anything, search the web, or write code...',
-    disclaimer: 'Kortex 1 by f0undr. Built from first principles with zero API keys.'
+    tier: 'Kortex 1 • Reasoning',
+    placeholder: 'Ask f0undr AI anything, search the web, or write code...',
+    disclaimer: 'f0undr AI may make mistakes. Please verify critical medical, legal, or financial information.'
   },
   'aura-1': {
     name: 'Aura 1',
     icon: '✨',
     badge: 'by f0undr',
-    tier: 'Aura 1 Human AI',
-    placeholder: 'Talk with Aura 1, brainstorm ideas, or ask anything...',
-    disclaimer: 'Aura 1 by f0undr. Built from first principles with zero API keys.'
+    tier: 'Aura 1 • Conversational',
+    placeholder: 'Ask f0undr AI anything, brainstorm, or create documents...',
+    disclaimer: 'f0undr AI may make mistakes. Please verify critical medical, legal, or financial information.'
   },
   'verdant-1': {
     name: 'Verdant 1',
     icon: '🌿',
     badge: 'by f0undr',
-    tier: 'Verdant 1 Earth AI',
-    placeholder: 'Ask Verdant 1 about living earth systems, science, or simulations...',
-    disclaimer: 'Verdant 1 by f0undr. Built from first principles with zero API keys.'
+    tier: 'Verdant 1 • Earth & Science',
+    placeholder: 'Ask f0undr AI about science, ecology, or simulations...',
+    disclaimer: 'f0undr AI may make mistakes. Please verify critical medical, legal, or financial information.'
   }
 };
 
