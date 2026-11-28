@@ -249,29 +249,48 @@ body {
 }
 
 .main-workspace {
-  flex: 1;
+  flex: 1 1 0%;
   display: flex;
   flex-direction: column;
   height: 100%;
   position: relative;
   background: var(--main-bg);
-  min-width: 320px;
+  min-width: 0;
+  width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .chatgpt-header {
   height: 56px;
-  padding: 0 18px;
+  padding: 0 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   z-index: 10;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  gap: 8px;
+  box-sizing: border-box;
 }
 
 .header-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  min-width: 0;
+  flex-shrink: 1;
+  overflow: hidden;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .model-picker-container {
@@ -904,21 +923,25 @@ body {
 }
 
 .canvas-workspace {
-  flex: 0;
+  display: none !important;
+  flex: 0 0 0px;
   width: 0;
+  min-width: 0;
+  max-width: 0;
   background: #111;
-  border-left: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+  border: none;
   overflow: hidden;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .canvas-workspace.open {
-  flex: 1;
+  display: flex !important;
+  flex: 1 1 50%;
   width: 50%;
-  min-width: 420px;
+  min-width: 360px;
+  border-left: 1px solid var(--border);
+  height: 100%;
+  flex-direction: column;
+}
 }
 
 .canvas-header {
@@ -2340,10 +2363,137 @@ body {
   background: #111;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 6px;
-  color: #f1f5f9;
+  color: #34d399;
   font-family: var(--font-mono);
   font-size: 12px;
   padding: 8px 10px;
+  letter-spacing: 0.05em;
+}
+
+.api-key-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.api-reveal-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.api-reveal-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-primary);
+}
+
+.action-btn.web-search-toggle {
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.action-btn.web-search-toggle.active {
+  background: rgba(16, 185, 129, 0.2) !important;
+  color: #10b981 !important;
+  border-color: rgba(16, 185, 129, 0.5) !important;
+}
+
+.action-btn.web-search-toggle.active::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 6px #10b981;
+}
+
+.history-item-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.history-item-title {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-primary);
+}
+
+.history-item-time {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+/* Universal Toast Notifications */
+.app-toast-container {
+  position: fixed;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.app-toast {
+  background: #18181b;
+  color: #f4f4f5;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 10px 18px;
+  border-radius: 24px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: toastSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.app-toast.success {
+  border-color: rgba(16, 185, 129, 0.5);
+  background: #064e3b;
+  color: #ecfdf5;
+}
+
+.app-toast.warning {
+  border-color: rgba(245, 158, 11, 0.5);
+  background: #451a03;
+  color: #fef3c7;
+}
+
+.app-toast.error {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: #450a0a;
+  color: #fee2e2;
+}
+
+@keyframes toastSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .api-code-snippet-box {
@@ -2623,7 +2773,13 @@ body {
 
   .chatgpt-header {
     height: 52px;
-    padding: 0 10px;
+    padding: 0 8px;
+    gap: 4px;
+    box-sizing: border-box;
+  }
+
+  .header-left, .header-right {
+    gap: 4px;
   }
 
   .model-selector-chip {
@@ -2631,13 +2787,17 @@ body {
   }
 
   .model-selector-btn {
-    padding: 4px 8px;
+    padding: 4px 6px;
     font-size: 12.5px;
   }
 
   .tone-selector-btn {
-    padding: 4px 8px;
+    padding: 4px 6px;
     font-size: 12px;
+  }
+
+  .tone-selector-name {
+    display: none;
   }
 
   .live-copilot-toggle-btn span:last-child {

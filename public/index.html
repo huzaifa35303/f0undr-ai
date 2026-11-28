@@ -467,7 +467,7 @@
           </button>
         </div>
         <form class="chatgpt-input-box" id="chatForm">
-          <button type="button" class="action-btn attach-btn" title="Live Web Search" onclick="askQuick('Search the web for latest technology breakthroughs')">
+          <button type="button" class="action-btn attach-btn web-search-toggle" id="webSearchToggleBtn" title="Toggle Live Web Search (Currently: Off)" onclick="toggleWebSearch()">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10"></circle>
               <line x1="2" y1="12" x2="22" y2="12"></line>
@@ -654,8 +654,11 @@
             <span class="api-key-sub">Universal Reasoning, Real-Time Search &amp; Code</span>
           </div>
           <div class="api-key-token-row">
-            <input type="text" class="api-key-input" id="keyInputKortex" value="f0undr-kortex-28e76d78ef380c1f4442bb34326a8688fd17a0c8" readonly />
-            <button class="cookie-btn primary" onclick="copyApiKey('keyInputKortex', this)">Copy Key</button>
+            <input type="password" class="api-key-input" id="keyInputKortex" value="f0undr-kortex-28e76d78ef380c1f4442bb34326a8688fd17a0c8" data-raw="f0undr-kortex-28e76d78ef380c1f4442bb34326a8688fd17a0c8" readonly />
+            <div class="api-key-actions">
+              <button class="api-reveal-btn" onclick="toggleRevealKey('keyInputKortex', this)" title="Show / Hide Key">👁️ Reveal</button>
+              <button class="cookie-btn primary" onclick="copyApiKey('keyInputKortex', this)">Copy Key</button>
+            </div>
           </div>
         </div>
 
@@ -666,8 +669,11 @@
             <span class="api-key-sub">Empathetic Conversation, Natural Human Cadence &amp; Voice</span>
           </div>
           <div class="api-key-token-row">
-            <input type="text" class="api-key-input" id="keyInputAura" value="f0undr-aura-76a474c3146c0a2798c734db9a85773cd2631659" readonly />
-            <button class="cookie-btn primary" onclick="copyApiKey('keyInputAura', this)">Copy Key</button>
+            <input type="password" class="api-key-input" id="keyInputAura" value="f0undr-aura-76a474c3146c0a2798c734db9a85773cd2631659" data-raw="f0undr-aura-76a474c3146c0a2798c734db9a85773cd2631659" readonly />
+            <div class="api-key-actions">
+              <button class="api-reveal-btn" onclick="toggleRevealKey('keyInputAura', this)" title="Show / Hide Key">👁️ Reveal</button>
+              <button class="cookie-btn primary" onclick="copyApiKey('keyInputAura', this)">Copy Key</button>
+            </div>
           </div>
         </div>
 
@@ -678,8 +684,11 @@
             <span class="api-key-sub">Living Earth Systems, Ecology, Threat Index &amp; Canvas</span>
           </div>
           <div class="api-key-token-row">
-            <input type="text" class="api-key-input" id="keyInputVerdant" value="f0undr-verdant-b76b03b794560dda6d29b5ed52be1ee1eaf8c37d" readonly />
-            <button class="cookie-btn primary" onclick="copyApiKey('keyInputVerdant', this)">Copy Key</button>
+            <input type="password" class="api-key-input" id="keyInputVerdant" value="f0undr-verdant-b76b03b794560dda6d29b5ed52be1ee1eaf8c37d" data-raw="f0undr-verdant-b76b03b794560dda6d29b5ed52be1ee1eaf8c37d" readonly />
+            <div class="api-key-actions">
+              <button class="api-reveal-btn" onclick="toggleRevealKey('keyInputVerdant', this)" title="Show / Hide Key">👁️ Reveal</button>
+              <button class="cookie-btn primary" onclick="copyApiKey('keyInputVerdant', this)">Copy Key</button>
+            </div>
           </div>
         </div>
       </div>
@@ -687,13 +696,13 @@
       <div class="api-code-snippet-box">
         <div class="api-snippet-header">
           <span>Python (OpenAI SDK Compatible)</span>
-          <span style="color:#10b981;font-size:11px;">Endpoint: http://localhost:3000/v1</span>
+          <span style="color:#10b981;font-size:11px;" id="apiEndpointLabel">Endpoint: /v1</span>
         </div>
-        <pre class="api-code-pre"><code>from openai import OpenAI
+        <pre class="api-code-pre"><code id="apiCodeExample">from openai import OpenAI
 
 client = OpenAI(
-    base_url="http://localhost:3000/v1",
-    api_key="f0undr-kortex-28e76d78ef380c1f4442bb34326a8688fd17a0c8"  # or Aura / Verdant
+    base_url="https://ai.f0undrteam.site/v1",
+    api_key="f0undr-kortex-••••••••••••••••••••••••"  # or Aura / Verdant
 )
 
 response = client.chat.completions.create(

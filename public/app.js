@@ -112,6 +112,61 @@ function showMemoryToast(fact = '') {
   setTimeout(() => toast.classList.remove('show'), 3800);
 }
 
+window.showToast = function(message, type = 'info') {
+  let container = document.getElementById('appToastContainer');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'appToastContainer';
+    container.className = 'app-toast-container';
+    document.body.appendChild(container);
+  }
+  const toast = document.createElement('div');
+  toast.className = `app-toast ${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(10px)';
+    setTimeout(() => toast.remove(), 300);
+  }, 3200);
+};
+
+function formatTimeAgo(timestamp) {
+  if (!timestamp) return 'Just now';
+  const now = Date.now();
+  const time = typeof timestamp === 'number' ? timestamp : new Date(timestamp).getTime();
+  const diffMs = now - time;
+  if (isNaN(diffMs) || diffMs < 60000) return 'Just now';
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return `${days}d ago`;
+  const d = new Date(time);
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+window.isLiveSearchActive = false;
+window.toggleWebSearch = function() {
+  window.isLiveSearchActive = !window.isLiveSearchActive;
+  const btn = document.getElementById('webSearchToggleBtn');
+  if (btn) {
+    btn.classList.toggle('active', window.isLiveSearchActive);
+    btn.setAttribute('aria-pressed', window.isLiveSearchActive ? 'true' : 'false');
+    btn.title = window.isLiveSearchActive
+      ? 'Live Web Search: Active (Searching verified sources)'
+      : 'Live Web Search: Off (Neural fast mode)';
+  }
+  window.showToast(
+    window.isLiveSearchActive
+      ? '🌐 Live Web Search: ENABLED (Real-time verified news & web grounding)'
+      : '🌐 Live Web Search: DISABLED (Fast offline neural mode)',
+    window.isLiveSearchActive ? 'success' : 'info'
+  );
+};
+
 let threads = [];
 let activeThreadId = null;
 let isStreaming = false;
@@ -279,6 +334,15 @@ const exportModal = document.getElementById('exportModal');
 const apiKeysModal = document.getElementById('apiKeysModal');
 
 window.openApiKeysModal = function() {
+  const origin = window.location.origin || 'https://ai.f0undrteam.site';
+  const endpointLabel = document.getElementById('apiEndpointLabel');
+  if (endpointLabel) {
+    endpointLabel.textContent = `${origin}/v1`;
+  }
+  const codeEx = document.getElementById('apiCodeExample');
+  if (codeEx) {
+    codeEx.textContent = `from openai import OpenAI\n\nclient = OpenAI(\n    base_url="${origin}/v1",\n    api_key="f0undr-live-public-preview"\n)\n\nresponse = client.chat.completions.create(\n    model="kortex-1",\n    messages=[{"role": "user", "content": "Explain quantum computing in 3 sentences."}]\n)\nprint(response.choices[0].message.content)`;
+  }
   apiKeysModal?.classList.add('open');
 };
 
@@ -287,14 +351,29 @@ window.closeApiKeysModal = function(e) {
   apiKeysModal?.classList.remove('open');
 };
 
+window.toggleRevealKey = function(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const isPass = input.type === 'password';
+  input.type = isPass ? 'text' : 'password';
+  if (btn) {
+    btn.textContent = isPass ? '🔒 Hide' : '👁️ Reveal';
+  }
+};
+
 window.copyApiKey = function(inputId, btn) {
   const input = document.getElementById(inputId);
   if (!input) return;
-  input.select();
-  navigator.clipboard.writeText(input.value).then(() => {
-    const originalText = btn.textContent;
-    btn.textContent = '✓ Copied!';
-    setTimeout(() => { btn.textContent = originalText; }, 2000);
+  const valToCopy = input.dataset.raw || input.value;
+  navigator.clipboard.writeText(valToCopy).then(() => {
+    if (btn) {
+      const originalText = btn.textContent;
+      btn.textContent = '✓ Copied!';
+      setTimeout(() => { btn.textContent = originalText; }, 2000);
+    }
+    window.showToast?.('✓ API Key copied to clipboard!', 'success');
+  }).catch(() => {
+    window.showToast?.('⚠️ Could not copy to clipboard.', 'error');
   });
 };
 
@@ -441,6 +520,7 @@ window.exportCurrentChat = function(format = 'markdown') {
   a.click();
   URL.revokeObjectURL(url);
   closeExportModal();
+  window.showToast?.(`✓ Exported conversation as ${format.toUpperCase()}!`, 'success');
 };
 
 window.exportAllChatsJSON = function() {
@@ -458,6 +538,7 @@ window.exportAllChatsJSON = function() {
   a.click();
   URL.revokeObjectURL(url);
   closeExportModal();
+  window.showToast?.('✓ Full chat backup downloaded as JSON!', 'success');
 };
 
 window.confirmPurgeAllData = function() {
@@ -598,9 +679,12 @@ window.copyMessageText = function(btn) {
     const span = btn.querySelector('span');
     const prev = span ? span.textContent : 'Copy';
     if (span) span.textContent = 'Copied!';
+    window.showToast?.('✓ Response copied to clipboard!', 'success');
     setTimeout(() => {
       if (span) span.textContent = prev;
     }, 2000);
+  }).catch(() => {
+    window.showToast?.('⚠️ Could not copy to clipboard.', 'error');
   });
 };
 
@@ -609,7 +693,7 @@ let currentScreenText = '';
 
 window.startScreenCapture = async function() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-    alert('Screen sharing is not supported in this browser.');
+    window.showToast?.('⚠️ Screen sharing is not supported on this browser or mobile device.', 'warning');
     return;
   }
   try {
@@ -647,6 +731,8 @@ window.startScreenCapture = async function() {
       if (ocrStatus) ocrStatus.textContent = 'Extracting visible screen text...';
     }
 
+    window.showToast?.('📸 Screen snapshot captured! Ready to analyze.', 'success');
+
     if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
       window.Tesseract.recognize(dataUrl, 'eng')
         .then(({ data: { text } }) => {
@@ -670,7 +756,10 @@ window.startScreenCapture = async function() {
       chatInput.placeholder = 'Ask anything about what is on your screen...';
     }
   } catch (err) {
-    if (err.name !== 'NotAllowedError') {
+    if (err.name === 'NotAllowedError') {
+      window.showToast?.('ℹ️ Screen capture cancelled or permission denied.', 'info');
+    } else {
+      window.showToast?.(`⚠️ Screen capture failed: ${err.message || 'unknown error'}`, 'error');
       console.error(err);
     }
   }
@@ -707,7 +796,7 @@ window.toggleContinuousLiveSession = function() {
 
 window.startContinuousLiveSession = async function(minutes = 60) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-    alert('Screen sharing is not supported in this browser.');
+    window.showToast?.('⚠️ Live Copilot screen streaming is not supported on this device/browser.', 'warning');
     return;
   }
   try {
@@ -754,13 +843,18 @@ window.startContinuousLiveSession = async function(minutes = 60) {
 
     startLiveContinuousSpeech();
 
+    window.showToast?.('🖥️ Live Copilot active — watching screen & listening.', 'success');
+
     if ('speechSynthesis' in window) {
       const intro = new SpeechSynthesisUtterance('Live Copilot activated. I am watching your screen and listening for the next hour.');
       intro.rate = 1.05;
       window.speechSynthesis.speak(intro);
     }
   } catch (err) {
-    if (err.name !== 'NotAllowedError') {
+    if (err.name === 'NotAllowedError') {
+      window.showToast?.('ℹ️ Screen sharing permission was cancelled or not granted.', 'info');
+    } else {
+      window.showToast?.(`⚠️ Live Copilot error: ${err.message || 'Could not start screen capture'}`, 'error');
       console.error(err);
     }
   }
@@ -787,6 +881,7 @@ window.stopContinuousLiveSession = function() {
 
   const hudVideo = document.getElementById('liveHudVideo');
   if (hudVideo) hudVideo.srcObject = null;
+  window.showToast?.('Live Copilot session ended.', 'info');
 };
 
 function startLiveContinuousSpeech() {
@@ -848,7 +943,11 @@ window.triggerLiveAnalysis = async function() {
 
 if (voiceInputBtn) {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (SpeechRec) {
+  if (!SpeechRec) {
+    voiceInputBtn.addEventListener('click', () => {
+      window.showToast?.('⚠️ Speech recognition requires Chrome, Edge, or Safari with microphone permissions enabled.', 'warning');
+    });
+  } else {
     const recognizer = new SpeechRec();
     recognizer.continuous = false;
     recognizer.interimResults = true;
@@ -858,7 +957,11 @@ if (voiceInputBtn) {
 
     voiceInputBtn.addEventListener('click', () => {
       if (!isListening) {
-        recognizer.start();
+        try {
+          recognizer.start();
+        } catch (e) {
+          window.showToast?.('⚠️ Microphone error: ' + (e.message || 'Could not start'), 'error');
+        }
       } else {
         recognizer.stop();
       }
@@ -868,6 +971,7 @@ if (voiceInputBtn) {
       isListening = true;
       voiceInputBtn.classList.add('listening');
       chatInput.placeholder = 'Listening... Speak now';
+      window.showToast?.('🎙️ Microphone active — listening...', 'info');
     };
 
     recognizer.onresult = (event) => {
@@ -889,14 +993,17 @@ if (voiceInputBtn) {
       }
     };
 
-    recognizer.onerror = () => {
+    recognizer.onerror = (e) => {
       isListening = false;
       voiceInputBtn.classList.remove('listening');
       const cfg = MODELS[currentModel] || MODELS['kortex-1'];
       chatInput.placeholder = cfg.placeholder;
+      if (e.error === 'not-allowed') {
+        window.showToast?.('⚠️ Microphone permission blocked. Allow mic access in your browser settings.', 'error');
+      } else if (e.error !== 'no-speech') {
+        window.showToast?.(`⚠️ Microphone issue: ${e.error || 'speech recognition failed'}`, 'error');
+      }
     };
-  } else {
-    voiceInputBtn.style.display = 'none';
   }
 }
 
@@ -985,13 +1092,18 @@ function renderSidebarHistory() {
     item.className = 'history-item' + (t.id === activeThreadId ? ' active' : '');
     item.onclick = () => switchThread(t.id);
 
+    const timeAgo = formatTimeAgo(t.updatedAt || t.createdAt || (t.id ? parseInt(t.id.replace(/[^0-9]/g, '')) : Date.now()));
+
     const left = document.createElement('div');
     left.className = 'history-item-left';
     left.innerHTML = `
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
       </svg>
-      <span>${escapeHtml(t.title || 'New chat')}</span>
+      <div class="history-item-content">
+        <span class="history-item-title">${escapeHtml(t.title || 'New chat')}</span>
+        <span class="history-item-time">${timeAgo}</span>
+      </div>
     `;
 
     const delBtn = document.createElement('button');
@@ -2005,6 +2117,7 @@ chatForm.addEventListener('submit', async (e) => {
         tone: currentTone,
         memories,
         screenContext: capturedText,
+        webSearch: window.isLiveSearchActive === true,
       }),
     });
 
