@@ -663,7 +663,8 @@ window.toggleSpeech = function(btn, textArg) {
     <span>Stop</span>
   `;
 
-  window.showToast?.('🔊 Reading response aloud...', 'info');
+  window.showToast?.('🔊 Playing audio (Listen active)...', 'info');
+  playChime('send');
 
   utter.onend = () => {
     btn.classList.remove('speaking');
@@ -1050,6 +1051,24 @@ function saveThreads() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(threads));
     if (activeThreadId) localStorage.setItem(ACTIVE_KEY, activeThreadId);
   } catch {}
+}
+
+function generateSmartTitle(rawText = '', excludeId = null) {
+  let clean = (rawText || '')
+    .replace(/^(?:can\s+you\s+|could\s+you\s+|please\s+|hey\s+(?:ai|kortex|aura|verdant)\s*,?\s*)+/i, '')
+    .replace(/^(?:tell\s+me\s+(?:about\s+)?|what\s+(?:is|are)\s+(?:the\s+)?|who\s+(?:is|are|was)\s+|explain\s+(?:to\s+me\s+)?|how\s+(?:do\s+i|to)\s+|search\s+(?:the\s+web\s+)?(?:for\s+)?|give\s+me\s+)/i, '')
+    .replace(/[?!.]+$/, '')
+    .trim();
+  if (!clean) clean = rawText.trim() || 'New Chat';
+  clean = clean.charAt(0).toUpperCase() + clean.slice(1);
+  if (clean.length > 32) {
+    clean = clean.slice(0, 30).replace(/\s+\S*$/, '') + '…';
+  }
+  const existing = new Set(threads.filter((t) => t.id !== excludeId).map((t) => t.title));
+  if (!existing.has(clean)) return clean;
+  let n = 2;
+  while (existing.has(`${clean} (${n})`)) n++;
+  return `${clean} (${n})`;
 }
 
 function getActiveThread() {
@@ -2173,7 +2192,7 @@ chatForm.addEventListener('submit', async (e) => {
 
   const currentThread = getActiveThread();
   if (currentThread.messages.length === 0 || currentThread.title === 'New chat') {
-    currentThread.title = text.slice(0, 28) + (text.length > 28 ? '...' : '');
+    currentThread.title = generateSmartTitle(text, currentThread.id);
     currentThread.model = currentModel;
     renderSidebarHistory();
   }
@@ -2316,7 +2335,9 @@ chatForm.addEventListener('submit', async (e) => {
             if (artifactHtml) {
               const artWrap = document.createElement('div');
               artWrap.innerHTML = artifactHtml;
-              botUI.content.insertBefore(artWrap.firstElementChild, botUI.textDiv);
+              if (artWrap.firstElementChild) {
+                botUI.content.insertBefore(artWrap.firstElementChild, botUI.textDiv);
+              }
             }
 
             botUI.actionsRow.style.display = 'flex';
@@ -2327,8 +2348,19 @@ chatForm.addEventListener('submit', async (e) => {
               runInCanvas(matchHtml[1].trim());
             }
           }
-        } catch {}
+        } catch (parseErr) {
+          console.warn('SSE event parse error:', parseErr);
+        }
       }
+    }
+
+    // Guarantee action buttons (Listen, Copy, PDF, Word, MD) always appear on completion
+    botUI.statusPill.style.display = 'none';
+    if (accumulatedAnswer && (!botUI.actionsRow.innerHTML.trim() || botUI.actionsRow.style.display === 'none')) {
+      const finalClean = cleanFollowUps(accumulatedAnswer);
+      botUI.textDiv.innerHTML = renderMarkdown(finalClean);
+      botUI.actionsRow.style.display = 'flex';
+      botUI.actionsRow.innerHTML = renderBotActionsRowHTML(finalClean);
     }
 
     currentThread.messages.push({

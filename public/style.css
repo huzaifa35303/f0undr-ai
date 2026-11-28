@@ -2455,6 +2455,12 @@ body {
 }
 
 /* Universal Toast Notifications */
+.msg-action-btn.speaking {
+  color: #10b981 !important;
+  border-color: rgba(16, 185, 129, 0.5) !important;
+  background: rgba(16, 185, 129, 0.14) !important;
+}
+
 .app-toast-container {
   position: fixed;
   bottom: 84px;
