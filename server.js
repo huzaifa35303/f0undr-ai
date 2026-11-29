@@ -106,7 +106,7 @@ async function handleChat(req, res) {
     const selectedTone = ['casual', 'direct', 'expert', 'eli5', 'legal-guardian', 'seo-architect', 'code-reviewer'].includes(body.tone) ? body.tone : 'casual';
     const memories = Array.isArray(body.memories) ? body.memories : [];
 
-    finalAnswer = await answer(question, emit, {
+    const finalAnswer = await answer(question, emit, {
       model: selectedModel,
       tone: selectedTone,
       memories,

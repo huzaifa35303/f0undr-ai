@@ -666,7 +666,7 @@ window.toggleSpeech = function(btn, textArg) {
   window.showToast?.('🔊 Playing audio (Listen active)...', 'info');
   playChime('send');
 
-  utter.onend = () => {
+  const resetListenBtn = () => {
     btn.classList.remove('speaking');
     btn.innerHTML = `
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -675,23 +675,27 @@ window.toggleSpeech = function(btn, textArg) {
       </svg>
       <span>Listen</span>
     `;
-    currentSpeechBtn = null;
+    if (currentSpeechBtn === btn) currentSpeechBtn = null;
   };
 
-  utter.onerror = () => {
-    btn.classList.remove('speaking');
-    btn.innerHTML = `
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-      </svg>
-      <span>Listen</span>
-    `;
-    currentSpeechBtn = null;
+  utter.onend = resetListenBtn;
+  utter.onerror = (e) => {
+    if (e && e.error !== 'interrupted' && e.error !== 'canceled') {
+      window.showToast?.('⚠️ No system speech voice available in this browser.', 'warning');
+    }
+    setTimeout(resetListenBtn, 1500);
   };
 
   activeUtterance = utter;
   window.speechSynthesis.speak(utter);
+  if (voices.length === 0) {
+    setTimeout(() => {
+      if (currentSpeechBtn === btn && !window.speechSynthesis.speaking) {
+        window.showToast?.('⚠️ System TTS voice unavailable on this device.', 'warning');
+        resetListenBtn();
+      }
+    }, 1800);
+  }
 };
 
 window.copyMessageText = function(btn) {
@@ -1055,8 +1059,10 @@ function saveThreads() {
 
 function generateSmartTitle(rawText = '', excludeId = null) {
   let clean = (rawText || '')
+    .replace(/^(?:in\s+(?:one|a|two|three|\d+)\s+sentences?\s*,?\s*|briefly\s*,?\s*|quickly\s*,?\s*)+/i, '')
     .replace(/^(?:can\s+you\s+|could\s+you\s+|please\s+|hey\s+(?:ai|kortex|aura|verdant)\s*,?\s*)+/i, '')
-    .replace(/^(?:tell\s+me\s+(?:about\s+)?|what\s+(?:is|are)\s+(?:the\s+)?|who\s+(?:is|are|was)\s+|explain\s+(?:to\s+me\s+)?|how\s+(?:do\s+i|to)\s+|search\s+(?:the\s+web\s+)?(?:for\s+)?|give\s+me\s+)/i, '')
+    .replace(/^(?:tell\s+me\s+(?:about\s+)?|what\s+(?:is|are)\s+(?:the\s+)?(?:capital\s+of\s+)?|who\s+(?:is|are|was)\s+|explain\s+(?:to\s+me\s+)?|how\s+(?:do\s+i|to)\s+|search\s+(?:the\s+web\s+)?(?:for\s+)?|give\s+me\s+)/i, '')
+    .replace(/\s+and\s+(?:one|a|some)\s+facts?\s+about\s+it.*$/i, '')
     .replace(/[?!.]+$/, '')
     .trim();
   if (!clean) clean = rawText.trim() || 'New Chat';
