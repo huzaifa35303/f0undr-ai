@@ -60,12 +60,23 @@
   async function checkAccess() {
     try {
       var email = localStorage.getItem('f0undr_user_email') || '';
+      var phone = localStorage.getItem('f0undr_user_phone') || '';
       var res = await fetch(
-        ADMIN_API_BASE + '/api/blocklist/check?site=' + SITE_ID + '&email=' + encodeURIComponent(email)
+        ADMIN_API_BASE +
+          '/api/blocklist/check?site=' +
+          SITE_ID +
+          '&email=' +
+          encodeURIComponent(email) +
+          '&phone=' +
+          encodeURIComponent(phone)
       );
       var data = await res.json();
       if (data && data.blocked && data.rule) {
-        render3DLockout(data.ip || data.rule.value, data.rule.reason, data.rule.type === 'email' ? data.rule.value : '');
+        render3DLockout(
+          data.ip || data.rule.value,
+          data.rule.reason,
+          data.rule.type === 'email' || data.rule.type === 'phone' ? data.rule.value : ''
+        );
         return;
       }
 
@@ -79,11 +90,17 @@
             '&ip=' +
             encodeURIComponent(ipData.ip) +
             '&email=' +
-            encodeURIComponent(email)
+            encodeURIComponent(email) +
+            '&phone=' +
+            encodeURIComponent(phone)
         );
         var pubData = await pubRes.json();
         if (pubData && pubData.blocked && pubData.rule) {
-          render3DLockout(ipData.ip, pubData.rule.reason, pubData.rule.type === 'email' ? pubData.rule.value : '');
+          render3DLockout(
+            ipData.ip,
+            pubData.rule.reason,
+            pubData.rule.type === 'email' || pubData.rule.type === 'phone' ? pubData.rule.value : ''
+          );
         }
       }
     } catch (_) {}
