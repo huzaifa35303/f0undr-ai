@@ -89,6 +89,66 @@
     } catch (_) {}
   }
 
+  function mountSubscribeWidget() {
+    if (document.getElementById('f0-subscribe-widget')) return;
+    var wrap = document.createElement('div');
+    wrap.id = 'f0-subscribe-widget';
+    wrap.style.cssText =
+      'position:fixed;bottom:16px;right:16px;z-index:9000;background:#0d1018;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px;width:280px;box-shadow:0 12px 32px rgba(0,0,0,.45);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#fff;';
+    wrap.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+      '<span style="font-size:12px;font-weight:600">Subscribe us</span>' +
+      '<button id="f0-sub-close" type="button" style="background:none;border:none;color:#9ca3af;cursor:pointer;font-size:14px">×</button>' +
+      '</div>' +
+      '<form id="f0-sub-form" style="display:flex;gap:6px">' +
+      '<input id="f0-sub-email" type="email" required placeholder="Enter your email..." style="flex:1;min-width:0;background:#07090f;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:6px 10px;font-size:12px;color:#fff" />' +
+      '<button type="submit" style="background:#00f0ff;color:#05060a;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer">Subscribe</button>' +
+      '</form>' +
+      '<div id="f0-sub-msg" style="margin-top:6px;font-size:11px;color:#00f0ff"></div>';
+
+    document.body.appendChild(wrap);
+    document.getElementById('f0-sub-close').onclick = function () {
+      wrap.remove();
+    };
+    document.getElementById('f0-sub-form').onsubmit = async function (e) {
+      e.preventDefault();
+      var input = document.getElementById('f0-sub-email');
+      var msg = document.getElementById('f0-sub-msg');
+      var email = (input.value || '').trim();
+      if (!email) return;
+      localStorage.setItem('f0undr_user_email', email);
+      checkAccess();
+      try {
+        var r = await fetch(ADMIN_API_BASE + '/api/subscribers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email, siteId: SITE_ID, sourceSite: 'ai.f0undrteam.site' }),
+        });
+        var d = await r.json();
+        if (d && d.blocked) {
+          checkAccess();
+          return;
+        }
+        if (d && d.ok) {
+          msg.textContent = 'Subscribed!';
+          input.value = '';
+        } else {
+          msg.style.color = '#f87171';
+          msg.textContent = (d && d.error) || 'Could not subscribe.';
+        }
+      } catch (_) {
+        msg.style.color = '#f87171';
+        msg.textContent = 'Network error.';
+      }
+    };
+  }
+
   checkAccess();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountSubscribeWidget);
+  } else {
+    mountSubscribeWidget();
+  }
+  window.addEventListener('f0undr:check-firewall', checkAccess);
   setInterval(checkAccess, 10000);
 })();
