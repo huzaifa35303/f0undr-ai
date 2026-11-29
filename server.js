@@ -453,6 +453,32 @@ const server = createServer(async (req, res) => {
       return res.end(JSON.stringify({ success }));
     }
 
+    if (req.method === 'GET' && req.url.startsWith('/api/tts')) {
+      const urlObj = new URL(req.url, 'http://localhost');
+      const text = (urlObj.searchParams.get('text') || '').trim().slice(0, 200);
+      if (!text) {
+        res.writeHead(400).end('Missing text');
+        return;
+      }
+      try {
+        const ttsRes = await fetch(
+          `https://translate.google.com/translate_tts?ie=UTF-8&tl=en&client=tw-ob&q=${encodeURIComponent(text)}`,
+          { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(4000) }
+        );
+        if (!ttsRes.ok) throw new Error(`TTS HTTP ${ttsRes.status}`);
+        const buf = Buffer.from(await ttsRes.arrayBuffer());
+        applySecurityHeaders(res, {
+          'content-type': 'audio/mpeg',
+          'cache-control': 'public, max-age=3600',
+        });
+        res.writeHead(200);
+        return res.end(buf);
+      } catch {
+        res.writeHead(502).end('TTS unavailable');
+        return;
+      }
+    }
+
     if (req.method === 'GET' && req.url === '/api/health') {
       applySecurityHeaders(res, { 'content-type': 'application/json' });
       res.writeHead(200);

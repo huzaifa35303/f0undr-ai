@@ -605,28 +605,34 @@ function stripMarkdownForSpeech(md = '') {
     .trim();
 }
 
+let activeAudioEl = null;
+
 window.toggleSpeech = function(btn, textArg) {
-  if (!('speechSynthesis' in window)) {
-    window.showToast?.('⚠️ Speech synthesis is not supported in this browser.', 'warning');
-    return;
+  const resetBtn = (targetBtn) => {
+    if (!targetBtn) return;
+    targetBtn.classList.remove('speaking');
+    targetBtn.innerHTML = `
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      </svg>
+      <span>Listen</span>
+    `;
+  };
+
+  if (activeAudioEl) {
+    try { activeAudioEl.pause(); } catch {}
+    activeAudioEl = null;
+  }
+  if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
+    window.speechSynthesis.cancel();
   }
 
-  if (window.speechSynthesis.speaking) {
-    window.speechSynthesis.cancel();
-    if (currentSpeechBtn) {
-      currentSpeechBtn.classList.remove('speaking');
-      currentSpeechBtn.innerHTML = `
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-          <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-        </svg>
-        <span>Listen</span>
-      `;
-    }
-    if (currentSpeechBtn === btn) {
-      currentSpeechBtn = null;
-      return;
-    }
+  if (currentSpeechBtn) {
+    const prevBtn = currentSpeechBtn;
+    resetBtn(prevBtn);
+    currentSpeechBtn = null;
+    if (prevBtn === btn) return;
   }
 
   let raw = typeof textArg === 'string' && textArg.trim() ? textArg : '';
@@ -639,20 +645,6 @@ window.toggleSpeech = function(btn, textArg) {
   const plainText = stripMarkdownForSpeech(raw);
   if (!plainText) return;
 
-  try {
-    if (window.speechSynthesis.paused) {
-      window.speechSynthesis.resume();
-    }
-  } catch {}
-
-  const utter = new SpeechSynthesisUtterance(plainText);
-  utter.rate = 1.02;
-  utter.pitch = 1.0;
-
-  const voices = window.speechSynthesis.getVoices();
-  const naturalEn = voices.find((v) => v.lang.startsWith('en') && (v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Zira') || v.name.includes('David')));
-  if (naturalEn) utter.voice = naturalEn;
-
   currentSpeechBtn = btn;
   btn.classList.add('speaking');
   btn.innerHTML = `
@@ -662,39 +654,55 @@ window.toggleSpeech = function(btn, textArg) {
     </svg>
     <span>Stop</span>
   `;
+  window.showToast?.('🔊 Speaking response aloud...', 'info');
 
-  window.showToast?.('🔊 Playing audio (Listen active)...', 'info');
-  playChime('send');
-
-  const resetListenBtn = () => {
-    btn.classList.remove('speaking');
-    btn.innerHTML = `
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-      </svg>
-      <span>Listen</span>
-    `;
+  const finishPlayback = () => {
+    resetBtn(btn);
     if (currentSpeechBtn === btn) currentSpeechBtn = null;
   };
 
-  utter.onend = resetListenBtn;
-  utter.onerror = (e) => {
-    if (e && e.error !== 'interrupted' && e.error !== 'canceled') {
-      window.showToast?.('⚠️ No system speech voice available in this browser.', 'warning');
-    }
-    setTimeout(resetListenBtn, 1500);
+  const playServerTtsFallback = () => {
+    const snippet = plainText.slice(0, 195);
+    const audio = new Audio(`/api/tts?text=${encodeURIComponent(snippet)}`);
+    activeAudioEl = audio;
+    audio.onended = () => {
+      activeAudioEl = null;
+      finishPlayback();
+    };
+    audio.onerror = () => {
+      activeAudioEl = null;
+      window.showToast?.('⚠️ Audio playback blocked by browser.', 'warning');
+      finishPlayback();
+    };
+    audio.play().catch(() => {
+      activeAudioEl = null;
+      window.showToast?.('⚠️ Audio playback blocked by browser.', 'warning');
+      finishPlayback();
+    });
   };
 
-  activeUtterance = utter;
-  window.speechSynthesis.speak(utter);
-  if (voices.length === 0) {
-    setTimeout(() => {
-      if (currentSpeechBtn === btn && !window.speechSynthesis.speaking) {
-        window.showToast?.('⚠️ System TTS voice unavailable on this device.', 'warning');
-        resetListenBtn();
+  const voices = ('speechSynthesis' in window) ? window.speechSynthesis.getVoices() : [];
+  if ('speechSynthesis' in window && voices.length > 0) {
+    try {
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+    } catch {}
+    const utter = new SpeechSynthesisUtterance(plainText);
+    utter.rate = 1.02;
+    utter.pitch = 1.0;
+    const naturalEn = voices.find((v) => v.lang.startsWith('en') && (v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Zira') || v.name.includes('David')));
+    if (naturalEn) utter.voice = naturalEn;
+    utter.onend = finishPlayback;
+    utter.onerror = (e) => {
+      if (e && (e.error === 'interrupted' || e.error === 'canceled')) {
+        finishPlayback();
+      } else {
+        playServerTtsFallback();
       }
-    }, 1800);
+    };
+    activeUtterance = utter;
+    window.speechSynthesis.speak(utter);
+  } else {
+    playServerTtsFallback();
   }
 };
 
