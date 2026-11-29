@@ -90,25 +90,47 @@
   }
 
   function mountSubscribeWidget() {
-    if (document.getElementById('f0-subscribe-widget')) return;
+    if (document.getElementById('f0-subscribe-widget') || document.getElementById('f0-subscribe-pill')) return;
+
+    var pill = document.createElement('button');
+    pill.id = 'f0-subscribe-pill';
+    pill.type = 'button';
+    pill.textContent = 'Subscribe us';
+    pill.style.cssText =
+      'display:none;position:fixed;bottom:16px;right:16px;z-index:9000;background:rgba(9,10,15,.95);border:1px solid rgba(16,185,129,.45);border-radius:9999px;padding:8px 16px;font-size:12px;font-weight:600;color:#10b981;cursor:pointer;box-shadow:0 12px 28px rgba(0,0,0,.45);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+
     var wrap = document.createElement('div');
     wrap.id = 'f0-subscribe-widget';
     wrap.style.cssText =
-      'position:fixed;bottom:16px;right:16px;z-index:9000;background:#0d1018;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px;width:280px;box-shadow:0 12px 32px rgba(0,0,0,.45);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#fff;';
+      'position:fixed;bottom:16px;right:16px;z-index:9000;background:rgba(9,10,15,.95);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px;width:300px;box-shadow:0 16px 40px rgba(0,0,0,.55);backdrop-filter:blur(16px);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f3f4f6;';
     wrap.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-      '<span style="font-size:12px;font-weight:600">Subscribe us</span>' +
-      '<button id="f0-sub-close" type="button" style="background:none;border:none;color:#9ca3af;cursor:pointer;font-size:14px">×</button>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
+      '<span style="font-size:12px;font-weight:600;color:#10b981;font-family:monospace">subscribe us</span>' +
+      '<div style="display:flex;gap:10px;font-size:11px">' +
+      '<button id="f0-sub-hide" type="button" style="background:none;border:none;color:#9ca3af;cursor:pointer">Hide</button>' +
+      '<button id="f0-sub-cancel" type="button" style="background:none;border:none;color:#9ca3af;cursor:pointer">Cancel</button>' +
+      '</div>' +
       '</div>' +
       '<form id="f0-sub-form" style="display:flex;gap:6px">' +
-      '<input id="f0-sub-email" type="email" required placeholder="Enter your email..." style="flex:1;min-width:0;background:#07090f;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:6px 10px;font-size:12px;color:#fff" />' +
-      '<button type="submit" style="background:#00f0ff;color:#05060a;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer">Subscribe</button>' +
+      '<input id="f0-sub-email" type="email" required placeholder="Enter your email..." style="flex:1;min-width:0;background:#11131a;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:7px 10px;font-size:12px;color:#fff" />' +
+      '<button type="submit" style="background:#10b981;color:#05060a;border:none;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer">Subscribe</button>' +
       '</form>' +
-      '<div id="f0-sub-msg" style="margin-top:6px;font-size:11px;color:#00f0ff"></div>';
+      '<div id="f0-sub-msg" style="margin-top:6px;font-size:11px;color:#10b981"></div>';
 
+    document.body.appendChild(pill);
     document.body.appendChild(wrap);
-    document.getElementById('f0-sub-close').onclick = function () {
+
+    document.getElementById('f0-sub-hide').onclick = function () {
+      wrap.style.display = 'none';
+      pill.style.display = 'block';
+    };
+    pill.onclick = function () {
+      pill.style.display = 'none';
+      wrap.style.display = 'block';
+    };
+    document.getElementById('f0-sub-cancel').onclick = function () {
       wrap.remove();
+      pill.remove();
     };
     document.getElementById('f0-sub-form').onsubmit = async function (e) {
       e.preventDefault();
@@ -130,6 +152,7 @@
           return;
         }
         if (d && d.ok) {
+          msg.style.color = '#10b981';
           msg.textContent = 'Subscribed!';
           input.value = '';
         } else {
