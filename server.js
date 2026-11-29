@@ -317,6 +317,70 @@ function readBody(req) {
   });
 }
 
+function renderBlockedHtml(ip, reason) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>You are blocked — f0undr AI</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#05060a;color:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;padding:24px}
+    .grid{position:fixed;inset:-40%;background-image:linear-gradient(to right,rgba(239,68,68,.16) 1px,transparent 1px),linear-gradient(to bottom,rgba(239,68,68,.16) 1px,transparent 1px);background-size:48px 48px;transform:perspective(600px) rotateX(62deg) translateY(0);animation:gridScroll 8s linear infinite;opacity:.6;pointer-events:none}
+    @keyframes gridScroll{0%{transform:perspective(600px) rotateX(62deg) translateY(0)}100%{transform:perspective(600px) rotateX(62deg) translateY(48px)}}
+    .stage{position:relative;z-index:1;width:100%;max-width:520px;perspective:1100px;text-align:center}
+    .card{background:rgba(12,14,22,.9);border:1px solid rgba(239,68,68,.4);border-radius:16px;padding:36px;box-shadow:0 30px 90px rgba(239,68,68,.22);backdrop-filter:blur(16px);transform-style:preserve-3d}
+    .cube-wrap{width:64px;height:64px;margin:0 auto 24px;transform-style:preserve-3d;animation:cubeSpin 10s linear infinite}
+    @keyframes cubeSpin{0%{transform:rotateX(-16deg) rotateY(0deg)}100%{transform:rotateX(-16deg) rotateY(360deg)}}
+    .face{position:absolute;inset:0;border:1px solid rgba(239,68,68,.6);background:rgba(239,68,68,.12)}
+    .f1{transform:translateZ(32px)}.f2{transform:rotateY(180deg) translateZ(32px)}.f3{transform:rotateY(-90deg) translateZ(32px)}.f4{transform:rotateY(90deg) translateZ(32px)}.f5{transform:rotateX(90deg) translateZ(32px)}.f6{transform:rotateX(-90deg) translateZ(32px)}
+    h1{font-size:2.5rem;font-weight:700;margin-bottom:10px}
+    p{color:#9ca3af;font-size:.9rem;margin-bottom:28px}
+    .box{background:#07080d;border:1px solid rgba(239,68,68,.3);border-radius:12px;padding:16px;text-align:left;font-size:.8rem}
+    .row{display:flex;justify-content:space-between;align-items:center}
+    .row+.row{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08)}
+    .ip{font-family:monospace;font-size:.95rem;font-weight:600;color:#f87171}
+  </style>
+</head>
+<body>
+  <div class="grid"></div>
+  <div class="stage">
+    <div class="card">
+      <div class="cube-wrap">
+        <div class="face f1"></div><div class="face f2"></div><div class="face f3"></div>
+        <div class="face f4"></div><div class="face f5"></div><div class="face f6"></div>
+      </div>
+      <h1>You are blocked</h1>
+      <p>${reason || 'Access denied by f0undr Security Firewall'}</p>
+      <div class="box">
+        <div class="row"><span>Blocked IP address</span><span class="ip">${ip}</span></div>
+        <div class="row"><span>Protected host</span><span>ai.founderteam.site</span></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
+async function checkFirewall(clientIp) {
+  const adminUrl =
+    process.env.ADMIN_API_URL ||
+    (process.env.NODE_ENV === 'production'
+      ? 'https://www.f0undrteam.site'
+      : 'http://localhost:5175');
+  const cleanIp = (clientIp || '').replace(/^::ffff:/, '') === '::1' ? '127.0.0.1' : (clientIp || '').replace(/^::ffff:/, '');
+  try {
+    const res = await fetch(`${adminUrl}/api/blocklist/check?site=founder-ai&ip=${encodeURIComponent(cleanIp)}`, {
+      signal: AbortSignal.timeout(700),
+    });
+    if (!res.ok) return { blocked: false };
+    return await res.json();
+  } catch {
+    return { blocked: false };
+  }
+}
+
 const server = createServer(async (req, res) => {
   try {
     if (req.method === 'OPTIONS') {
@@ -326,6 +390,17 @@ const server = createServer(async (req, res) => {
         'access-control-allow-headers': 'Content-Type',
       });
       return res.end();
+    }
+
+    const clientIp = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket.remoteAddress || '127.0.0.1';
+    const fw = await checkFirewall(clientIp);
+    if (fw.blocked) {
+      if (req.url.startsWith('/api/') || req.url.startsWith('/v1/')) {
+        res.writeHead(403, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
+        return res.end(JSON.stringify({ error: 'You are blocked', ip: fw.ip || clientIp, reason: fw.rule?.reason }));
+      }
+      res.writeHead(403, { 'content-type': 'text/html; charset=utf-8' });
+      return res.end(renderBlockedHtml(fw.ip || clientIp, fw.rule?.reason));
     }
 
     if (req.method === 'POST' && req.url === '/api/chat') {
