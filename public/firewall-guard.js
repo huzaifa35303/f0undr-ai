@@ -108,26 +108,30 @@
 
   function mountSubscribeWidget() {
     if (document.getElementById('f0-subscribe-widget') || document.getElementById('f0-subscribe-pill')) return;
+    if (localStorage.getItem('f0undr_subscribed') === '1') return;
+    var snoozedUntil = Number(localStorage.getItem('f0undr_sub_snoozed_until') || '0');
+    if (snoozedUntil > Date.now()) return;
 
     var pill = document.createElement('button');
     pill.id = 'f0-subscribe-pill';
     pill.type = 'button';
     pill.textContent = 'Subscribe us';
     pill.style.cssText =
-      'display:none;position:fixed;bottom:16px;right:16px;z-index:9000;background:rgba(9,10,15,.95);border:1px solid rgba(16,185,129,.45);border-radius:9999px;padding:8px 16px;font-size:12px;font-weight:600;color:#10b981;cursor:pointer;box-shadow:0 12px 28px rgba(0,0,0,.45);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+      'display:block;position:fixed;bottom:16px;right:16px;z-index:9000;background:rgba(9,10,15,.95);border:1px solid rgba(16,185,129,.45);border-radius:9999px;padding:8px 16px;font-size:12px;font-weight:600;color:#10b981;cursor:pointer;box-shadow:0 12px 28px rgba(0,0,0,.45);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
 
     var wrap = document.createElement('div');
     wrap.id = 'f0-subscribe-widget';
     wrap.style.cssText =
-      'position:fixed;bottom:16px;right:16px;z-index:9000;background:rgba(9,10,15,.95);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px;width:300px;box-shadow:0 16px 40px rgba(0,0,0,.55);backdrop-filter:blur(16px);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f3f4f6;';
+      'display:none;position:fixed;bottom:16px;right:16px;z-index:9000;background:rgba(9,10,15,.95);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px;width:300px;box-shadow:0 16px 40px rgba(0,0,0,.55);backdrop-filter:blur(16px);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f3f4f6;';
     wrap.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">' +
       '<span style="font-size:12px;font-weight:600;color:#10b981;font-family:monospace">subscribe us</span>' +
       '<div style="display:flex;gap:10px;font-size:11px">' +
       '<button id="f0-sub-hide" type="button" style="background:none;border:none;color:#9ca3af;cursor:pointer">Hide</button>' +
       '<button id="f0-sub-cancel" type="button" style="background:none;border:none;color:#9ca3af;cursor:pointer">Cancel</button>' +
       '</div>' +
       '</div>' +
+      '<div style="font-size:11px;color:#9ca3af;margin-bottom:10px">Quick reminder — stay updated with zero spam.</div>' +
       '<form id="f0-sub-form" style="display:flex;gap:6px">' +
       '<input id="f0-sub-email" type="email" required placeholder="Enter your email..." style="flex:1;min-width:0;background:#11131a;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:7px 10px;font-size:12px;color:#fff" />' +
       '<button type="submit" style="background:#10b981;color:#05060a;border:none;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer">Subscribe</button>' +
@@ -137,15 +141,26 @@
     document.body.appendChild(pill);
     document.body.appendChild(wrap);
 
+    var gentleTimer = setTimeout(function () {
+      if (document.body.contains(wrap) && wrap.style.display === 'none') {
+        pill.style.display = 'none';
+        wrap.style.display = 'block';
+      }
+    }, 12000);
+
     document.getElementById('f0-sub-hide').onclick = function () {
+      clearTimeout(gentleTimer);
       wrap.style.display = 'none';
       pill.style.display = 'block';
     };
     pill.onclick = function () {
+      clearTimeout(gentleTimer);
       pill.style.display = 'none';
       wrap.style.display = 'block';
     };
     document.getElementById('f0-sub-cancel').onclick = function () {
+      clearTimeout(gentleTimer);
+      localStorage.setItem('f0undr_sub_snoozed_until', String(Date.now() + 24 * 60 * 60 * 1000));
       wrap.remove();
       pill.remove();
     };
@@ -169,8 +184,9 @@
           return;
         }
         if (d && d.ok) {
+          localStorage.setItem('f0undr_subscribed', '1');
           msg.style.color = '#10b981';
-          msg.textContent = 'Subscribed!';
+          msg.textContent = 'Subscribed! Thank you.';
           input.value = '';
         } else {
           msg.style.color = '#f87171';
