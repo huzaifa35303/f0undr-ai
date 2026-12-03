@@ -112,17 +112,20 @@
     var snoozedUntil = Number(localStorage.getItem('f0undr_sub_snoozed_until') || '0');
     if (snoozedUntil > Date.now()) return;
 
+    var isCompact = window.innerWidth < 1120;
+    var posStyle = isCompact ? 'top:64px;right:12px;' : 'bottom:16px;right:16px;';
+
     var pill = document.createElement('button');
     pill.id = 'f0-subscribe-pill';
     pill.type = 'button';
     pill.textContent = 'Subscribe us';
     pill.style.cssText =
-      'display:block;position:fixed;bottom:16px;right:16px;z-index:9000;background:rgba(9,10,15,.95);border:1px solid rgba(16,185,129,.45);border-radius:9999px;padding:8px 16px;font-size:12px;font-weight:600;color:#10b981;cursor:pointer;box-shadow:0 12px 28px rgba(0,0,0,.45);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+      'display:block;position:fixed;' + posStyle + 'z-index:450;background:rgba(9,10,15,.95);border:1px solid rgba(16,185,129,.45);border-radius:9999px;padding:7px 14px;font-size:12px;font-weight:600;color:#10b981;cursor:pointer;box-shadow:0 12px 28px rgba(0,0,0,.45);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
 
     var wrap = document.createElement('div');
     wrap.id = 'f0-subscribe-widget';
     wrap.style.cssText =
-      'display:none;position:fixed;bottom:16px;right:16px;z-index:9000;background:rgba(9,10,15,.95);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px;width:300px;box-shadow:0 16px 40px rgba(0,0,0,.55);backdrop-filter:blur(16px);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f3f4f6;';
+      'display:none;position:fixed;' + posStyle + 'z-index:450;background:rgba(9,10,15,.95);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px;width:min(300px, calc(100vw - 24px));box-shadow:0 16px 40px rgba(0,0,0,.55);backdrop-filter:blur(16px);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f3f4f6;';
     wrap.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">' +
       '<span style="font-size:12px;font-weight:600;color:#10b981;font-family:monospace">subscribe us</span>' +
@@ -142,7 +145,9 @@
     document.body.appendChild(wrap);
 
     var gentleTimer = setTimeout(function () {
-      if (document.body.contains(wrap) && wrap.style.display === 'none') {
+      var banner = document.getElementById('cookieConsentBanner');
+      var bannerVisible = banner && banner.style.display !== 'none';
+      if (document.body.contains(wrap) && wrap.style.display === 'none' && !bannerVisible) {
         pill.style.display = 'none';
         wrap.style.display = 'block';
       }

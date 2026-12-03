@@ -334,6 +334,7 @@ const exportModal = document.getElementById('exportModal');
 const apiKeysModal = document.getElementById('apiKeysModal');
 
 window.openApiKeysModal = function() {
+  if (window.innerWidth <= 1024) toggleSidebarMobile(false);
   const origin = window.location.origin || 'https://ai.f0undrteam.site';
   const endpointLabel = document.getElementById('apiEndpointLabel');
   if (endpointLabel) {
@@ -341,7 +342,7 @@ window.openApiKeysModal = function() {
   }
   const codeEx = document.getElementById('apiCodeExample');
   if (codeEx) {
-    codeEx.textContent = `from openai import OpenAI\n\nclient = OpenAI(\n    base_url="${origin}/v1",\n    api_key="f0undr-live-public-preview"\n)\n\nresponse = client.chat.completions.create(\n    model="kortex-1",\n    messages=[{"role": "user", "content": "Explain quantum computing in 3 sentences."}]\n)\nprint(response.choices[0].message.content)`;
+    codeEx.textContent = `from openai import OpenAI\n\nclient = OpenAI(\n    base_url="${origin}/v1",\n    api_key="f0undr-kortex-••••••••••••••••••••••••"  # Copy your key above\n)\n\nresponse = client.chat.completions.create(\n    model="kortex-1",\n    messages=[{"role": "user", "content": "Explain quantum computing in 3 sentences."}]\n)\nprint(response.choices[0].message.content)`;
   }
   apiKeysModal?.classList.add('open');
 };
@@ -403,6 +404,7 @@ window.declineNonEssentialCookies = function() {
 };
 
 window.openLegalModal = function(tabName = 'privacy') {
+  if (window.innerWidth <= 1024) toggleSidebarMobile(false);
   if (legalModal) {
     switchLegalTab(tabName);
     legalModal.classList.add('open');
@@ -426,6 +428,7 @@ window.switchLegalTab = function(tabName) {
 };
 
 window.openExportModal = function() {
+  if (window.innerWidth <= 1024) toggleSidebarMobile(false);
   exportModal?.classList.add('open');
 };
 
@@ -1133,7 +1136,7 @@ function switchThread(id) {
   saveThreads();
   renderSidebarHistory();
   renderActiveThread();
-  if (window.innerWidth <= 900) {
+  if (window.innerWidth <= 1024) {
     toggleSidebarMobile(false);
   }
 }
@@ -1253,23 +1256,7 @@ function renderActiveThread() {
       }
 
       if (msg.sources && msg.sources.length) {
-        const sourcesBox = document.createElement('details');
-        sourcesBox.className = 'sources-container';
-        sourcesBox.innerHTML = `
-          <summary class="sources-summary">
-            <span>🔍</span>
-            <span>Verified Sources (${msg.sources.length})</span>
-          </summary>
-          <div class="sources-list">
-            ${msg.sources.map((s) => `
-              <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="source-item-chip" title="${escapeHtml(s.title)}">
-                <img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(s.domain || '')}&sz=16" width="14" height="14" alt="" />
-                <span>${escapeHtml(s.domain || s.title)}</span>
-              </a>
-            `).join('')}
-          </div>
-        `;
-        content.appendChild(sourcesBox);
+        content.appendChild(createSourcesContainerElement(msg.sources));
       }
 
       const actionsRow = document.createElement('div');
@@ -1308,6 +1295,7 @@ openSidebarBtn?.addEventListener('click', () => toggleSidebarMobile(true));
 newChatBtn?.addEventListener('click', () => {
   if (isStreaming) return;
   createNewThread();
+  if (window.innerWidth <= 1024) toggleSidebarMobile(false);
   chatInput.focus();
 });
 
@@ -1501,6 +1489,36 @@ function createBotMessageContainer(modelKey = currentModel) {
   scrollToBottom();
 
   return { row, content, statusPill, thoughtBox, textDiv, actionsRow };
+}
+
+function createSourcesContainerElement(sources = []) {
+  const sourcesBox = document.createElement('details');
+  sourcesBox.className = 'sources-container';
+  sourcesBox.innerHTML = `
+    <summary class="sources-summary">
+      <span>🔍</span>
+      <span>Verified Sources (${sources.length})</span>
+    </summary>
+    <div class="sources-list">
+      ${sources.map((s) => {
+        let host = '';
+        try { if (s.url) host = new URL(s.url).hostname.replace(/^www\./, ''); } catch {}
+        if (!host && s.domain && s.domain.includes('.')) host = s.domain;
+        const label = s.publisher || s.domain || s.title || host || 'Source';
+        const href = s.url || '#';
+        const faviconHtml = host
+          ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=16" width="14" height="14" alt="" onerror="this.style.display='none'" />`
+          : '<span>🔗</span>';
+        return `
+          <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="source-item-chip" title="${escapeHtml(s.title || label)}">
+            ${faviconHtml}
+            <span>${escapeHtml(label)}</span>
+          </a>
+        `;
+      }).join('')}
+    </div>
+  `;
+  return sourcesBox;
 }
 
 function scrollToBottom() {
@@ -2326,23 +2344,7 @@ chatForm.addEventListener('submit', async (e) => {
             }
 
             if (collectedSources.length) {
-              const sourcesBox = document.createElement('details');
-              sourcesBox.className = 'sources-container';
-              sourcesBox.innerHTML = `
-                <summary class="sources-summary">
-                  <span>🔍</span>
-                  <span>Verified Sources (${collectedSources.length})</span>
-                </summary>
-                <div class="sources-list">
-                  ${collectedSources.map((s) => `
-                    <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="source-item-chip" title="${escapeHtml(s.title)}">
-                      <img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(s.domain || '')}&sz=16" width="14" height="14" alt="" />
-                      <span>${escapeHtml(s.domain || s.title)}</span>
-                    </a>
-                  `).join('')}
-                </div>
-              `;
-              botUI.content.appendChild(sourcesBox);
+              botUI.content.appendChild(createSourcesContainerElement(collectedSources));
             }
 
             const artifactHtml = renderClaudeArtifactCard(cleanText);
@@ -2356,6 +2358,7 @@ chatForm.addEventListener('submit', async (e) => {
 
             botUI.actionsRow.style.display = 'flex';
             botUI.actionsRow.innerHTML = renderBotActionsRowHTML(cleanText);
+            requestAnimationFrame(() => scrollToBottom());
 
             const matchHtml = cleanText.match(/```(?:html)?\s*(<!DOCTYPE[\s\S]*?)```/i);
             if (matchHtml && matchHtml[1]) {
@@ -2386,6 +2389,8 @@ chatForm.addEventListener('submit', async (e) => {
     });
     currentThread.updatedAt = Date.now();
     saveThreads();
+    renderSidebarHistory();
+    requestAnimationFrame(() => scrollToBottom());
   } catch (err) {
     botUI.statusPill.style.display = 'none';
     const isOffline = !navigator.onLine || err.message.includes('Failed to fetch') || err.message.includes('NetworkError');
@@ -2422,17 +2427,20 @@ renderSidebarHistory();
 renderActiveThread();
 checkCookieConsent();
 
-if (window.innerWidth <= 900) {
+if (window.innerWidth <= 1024) {
   sidebar.classList.add('collapsed');
   if (openSidebarBtn) openSidebarBtn.style.display = 'flex';
   document.getElementById('sidebarBackdrop')?.classList.add('hidden');
 }
 
 window.addEventListener('resize', () => {
-  if (window.innerWidth > 900) {
+  if (window.innerWidth > 1024) {
     document.getElementById('sidebarBackdrop')?.classList.add('hidden');
+    if (openSidebarBtn) openSidebarBtn.style.display = sidebar.classList.contains('collapsed') ? 'flex' : 'none';
   }
 });
+
+setInterval(renderSidebarHistory, 30000);
 
 /* =========================================================================
    PWA SERVICE WORKER REGISTRATION & INSTALL PROMPT
