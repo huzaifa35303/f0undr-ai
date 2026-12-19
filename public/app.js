@@ -2191,12 +2191,7 @@ chatForm.addEventListener('submit', async (e) => {
   let text = chatInput.value.trim();
   if ((!text && !currentScreenCapture) || isStreaming) return;
 
-  const isScreenQuery = /^(?:can\s+you\s+)?(?:see|look\s+at|read|check|view|inspect)\s+(?:my\s+)?screen\b/i.test(text) || /^(?:what(?:'s|\s+is)\s+on\s+my\s+screen)\b/i.test(text);
 
-  if (isScreenQuery && !currentScreenCapture) {
-    await window.startScreenCapture();
-    if (!currentScreenCapture) return;
-  }
 
   if (!text && currentScreenCapture) {
     text = 'Please inspect what is on my screen and summarize or help me with it.';
@@ -2236,6 +2231,8 @@ chatForm.addEventListener('submit', async (e) => {
   window.clearScreenCapture();
 
   const botUI = createBotMessageContainer(currentModel);
+  let completed = false;
+  let failure;
   let accumulatedAnswer = '';
   let accumulatedThought = '';
   let collectedSources = [];
@@ -2245,7 +2242,7 @@ chatForm.addEventListener('submit', async (e) => {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        messages: currentThread.messages,
+        messages: currentThread.messages.slice(-17).map(({role, content}) => ({role, content})),
         model: currentModel,
         tone: currentTone,
         memories,
@@ -2316,7 +2313,10 @@ chatForm.addEventListener('submit', async (e) => {
             scrollToBottom();
           }
 
+          if (event === 'error') failure = payload.message;
           if (event === 'done') {
+            completed = true;
+            accumulatedAnswer = payload.text || accumulatedAnswer;
             botUI.statusPill.style.display = 'none';
             playChime('done');
 
@@ -2360,16 +2360,15 @@ chatForm.addEventListener('submit', async (e) => {
             botUI.actionsRow.innerHTML = renderBotActionsRowHTML(cleanText);
             requestAnimationFrame(() => scrollToBottom());
 
-            const matchHtml = cleanText.match(/```(?:html)?\s*(<!DOCTYPE[\s\S]*?)```/i);
-            if (matchHtml && matchHtml[1]) {
-              runInCanvas(matchHtml[1].trim());
-            }
+
           }
         } catch (parseErr) {
           console.warn('SSE event parse error:', parseErr);
         }
       }
     }
+
+    if (failure || !completed || !accumulatedAnswer.trim()) throw Error(failure || "Reply interrupted. Please try again.");
 
     // Guarantee action buttons (Listen, Copy, PDF, Word, MD) always appear on completion
     botUI.statusPill.style.display = 'none';

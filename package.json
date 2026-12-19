@@ -23,5 +23,8 @@
     "rea"
   ],
   "author": "f0undr",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "node-llama-cpp": "^3.22.4"
+  }
 }

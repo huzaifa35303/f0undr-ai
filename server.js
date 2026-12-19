@@ -1,3 +1,4 @@
+import { chat } from './lib/chat.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
@@ -61,17 +62,18 @@ async function handleChat(req, res) {
   try {
     const raw = await readBody(req);
     body = JSON.parse(raw);
+    if (!body || typeof body !== 'object') throw Error('Invalid body');
   } catch {
     applySecurityHeaders(res);
     res.writeHead(400, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ error: 'Invalid JSON payload' }));
   }
 
-  const messages = Array.isArray(body.messages) ? body.messages : [];
-  const lastUserMsg = [...messages].reverse().find((m) => m.role === 'user');
+  const messages = Array.isArray(body.messages) ? body.messages.filter(m => m && typeof m.content === 'string') : [];
+  const lastUserMsg = [...messages].reverse().find((m) => m?.role === 'user');
   const question = lastUserMsg ? lastUserMsg.content : (body.question || '');
 
-  if (!question || !question.trim()) {
+  if (typeof question !== 'string' || !question.trim()) {
     applySecurityHeaders(res);
     res.writeHead(400, { 'content-type': 'application/json' });
     return res.end(JSON.stringify({ error: 'Question is required' }));
@@ -87,7 +89,8 @@ async function handleChat(req, res) {
   res.writeHead(200);
 
   let isOpen = true;
-  req.on('close', () => { isOpen = false; });
+  const controller = new AbortController();
+  res.on('close', () => { isOpen = false; controller.abort(); });
   req.on('error', (err) => { isOpen = false; console.warn('Request error:', err.message); });
   res.on('error', (err) => { isOpen = false; console.warn('Response error:', err.message); });
 
@@ -106,7 +109,9 @@ async function handleChat(req, res) {
     const selectedTone = ['casual', 'direct', 'expert', 'eli5', 'legal-guardian', 'seo-architect', 'code-reviewer'].includes(body.tone) ? body.tone : 'casual';
     const memories = Array.isArray(body.memories) ? body.memories : [];
 
-    const finalAnswer = await answer(question, emit, {
+    const respond = body.webSearch === true || body.screenContext ? answer : chat;
+    const finalAnswer = await respond(question, emit, {
+      signal: controller.signal,
       model: selectedModel,
       tone: selectedTone,
       memories,
