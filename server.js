@@ -416,8 +416,8 @@ const server = createServer(async (req, res) => {
 
     if (req.method === 'GET' && req.url.startsWith('/runtime/')) {
       const assets = new Map([
-        ['/runtime/wllama.js', [new URL('./node_modules/@wllama/wllama/esm/index.min.js', import.meta.url), 'text/javascript']],
-        ['/runtime/wllama.wasm', [new URL('./node_modules/@wllama/wllama/esm/wasm/wllama.wasm', import.meta.url), 'application/wasm']],
+        ['/runtime/wllama.js', [new URL('./public/runtime/wllama.js', import.meta.url), 'text/javascript']],
+        ['/runtime/wllama.wasm', [new URL('./public/runtime/wllama.wasm', import.meta.url), 'application/wasm']],
         ['/runtime/f0undr.gguf', [new URL('./models/f0undr-v1.gguf', import.meta.url), 'application/octet-stream']]
       ]);
       const asset = assets.get(req.url);
