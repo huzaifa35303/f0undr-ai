@@ -1,4 +1,5 @@
-import { chat } from './lib/chat.js';
+import { gzipSync } from 'node:zlib';
+import { chat, hasServerModel } from './lib/chat.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
@@ -406,6 +407,28 @@ const server = createServer(async (req, res) => {
       }
       res.writeHead(403, { 'content-type': 'text/html; charset=utf-8' });
       return res.end(renderBlockedHtml(fw.ip || clientIp, fw.rule?.reason));
+    }
+
+    if (req.method === 'GET' && req.url === '/api/chat-mode') {
+      applySecurityHeaders(res, {'content-type':'application/json','cache-control':'no-store'});
+      return res.end(JSON.stringify({device:!hasServerModel()}));
+    }
+
+    if (req.method === 'GET' && req.url.startsWith('/runtime/')) {
+      const assets = new Map([
+        ['/runtime/wllama.js', [new URL('./node_modules/@wllama/wllama/esm/index.min.js', import.meta.url), 'text/javascript']],
+        ['/runtime/wllama.wasm', [new URL('./node_modules/@wllama/wllama/esm/wasm/wllama.wasm', import.meta.url), 'application/wasm']],
+        ['/runtime/f0undr.gguf', [new URL('./models/f0undr-v1.gguf', import.meta.url), 'application/octet-stream']]
+      ]);
+      const asset = assets.get(req.url);
+      if (!asset) return res.writeHead(404).end();
+      const data = await readFile(asset[0]);
+      applySecurityHeaders(res, {'content-type':asset[1],'cache-control':'public, max-age=86400'});
+      if (asset[1] === 'application/wasm') {
+        res.setHeader('content-encoding','gzip');
+        return res.end(gzipSync(data));
+      }
+      return res.end(data);
     }
 
     if (req.method === 'POST' && req.url === '/api/chat') {

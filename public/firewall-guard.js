@@ -112,71 +112,47 @@
     var snoozedUntil = Number(localStorage.getItem('f0undr_sub_snoozed_until') || '0');
     if (snoozedUntil > Date.now()) return;
 
-    var isCompact = window.innerWidth < 1120;
-    var posStyle = isCompact ? 'top:64px;right:12px;' : 'bottom:16px;right:16px;';
-
-    var pill = document.createElement('button');
-    pill.id = 'f0-subscribe-pill';
-    pill.type = 'button';
-    pill.textContent = 'Subscribe us';
-    pill.style.cssText =
-      'display:block;position:fixed;' + posStyle + 'z-index:450;background:rgba(9,10,15,.95);border:1px solid rgba(16,185,129,.45);border-radius:9999px;padding:7px 14px;font-size:12px;font-weight:600;color:#10b981;cursor:pointer;box-shadow:0 12px 28px rgba(0,0,0,.45);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
-
-    var wrap = document.createElement('div');
-    wrap.id = 'f0-subscribe-widget';
-    wrap.style.cssText =
-      'display:none;position:fixed;' + posStyle + 'z-index:450;background:rgba(9,10,15,.95);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px;width:min(300px, calc(100vw - 24px));box-shadow:0 16px 40px rgba(0,0,0,.55);backdrop-filter:blur(16px);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f3f4f6;';
-    wrap.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">' +
-      '<span style="font-size:12px;font-weight:600;color:#10b981;font-family:monospace">subscribe us</span>' +
-      '<div style="display:flex;gap:10px;font-size:11px">' +
-      '<button id="f0-sub-hide" type="button" style="background:none;border:none;color:#9ca3af;cursor:pointer">Hide</button>' +
-      '<button id="f0-sub-cancel" type="button" style="background:none;border:none;color:#9ca3af;cursor:pointer">Cancel</button>' +
-      '</div>' +
-      '</div>' +
-      '<div style="font-size:11px;color:#9ca3af;margin-bottom:10px">Quick reminder — stay updated with zero spam.</div>' +
-      '<form id="f0-sub-form" style="display:flex;gap:6px">' +
-      '<input id="f0-sub-email" type="email" required placeholder="Enter your email..." style="flex:1;min-width:0;background:#11131a;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:7px 10px;font-size:12px;color:#fff" />' +
-      '<button type="submit" style="background:#10b981;color:#05060a;border:none;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer">Subscribe</button>' +
-      '</form>' +
-      '<div id="f0-sub-msg" style="margin-top:6px;font-size:11px;color:#10b981"></div>';
-
-    document.body.appendChild(pill);
-    document.body.appendChild(wrap);
-
-    var gentleTimer = setTimeout(function () {
-      var banner = document.getElementById('cookieConsentBanner');
-      var bannerVisible = banner && banner.style.display !== 'none';
-      if (document.body.contains(wrap) && wrap.style.display === 'none' && !bannerVisible) {
-        pill.style.display = 'none';
-        wrap.style.display = 'block';
-      }
-    }, 12000);
-
-    document.getElementById('f0-sub-hide').onclick = function () {
-      clearTimeout(gentleTimer);
-      wrap.style.display = 'none';
-      pill.style.display = 'block';
-    };
-    pill.onclick = function () {
-      clearTimeout(gentleTimer);
-      pill.style.display = 'none';
-      wrap.style.display = 'block';
-    };
-    document.getElementById('f0-sub-cancel').onclick = function () {
-      clearTimeout(gentleTimer);
-      localStorage.setItem('f0undr_sub_snoozed_until', String(Date.now() + 24 * 60 * 60 * 1000));
-      wrap.remove();
-      pill.remove();
-    };
+    const footer = document.querySelector('.sidebar-footer')
+    if (!footer) return
+    const pill = document.createElement('button')
+    pill.id = 'f0-subscribe-pill'
+    pill.className = 'sidebar-action-btn'
+    pill.type = 'button'
+    pill.setAttribute('aria-haspopup', 'dialog')
+    pill.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>Newsletter'
+    footer.insertBefore(pill, footer.querySelector('.sidebar-action-link'))
+    const wrap = document.createElement('dialog')
+    wrap.id = 'f0-subscribe-widget'
+    wrap.className = 'f0-dialog'
+    wrap.setAttribute('aria-labelledby', 'f0-news-title')
+    wrap.innerHTML = [
+      '<button type="button" class="f0-close" aria-label="Close newsletter">×</button>',
+      '<h2 id="f0-news-title">f0undr updates</h2>',
+      '<p>Get new features and release notes in your inbox.</p>',
+      '<form id="f0-sub-form">',
+      '<label for="f0-sub-email">Email address</label>',
+      '<input id="f0-sub-email" type="email" autocomplete="email" required autofocus placeholder="you@example.com">',
+      '<button class="f0-primary" type="submit">Subscribe</button></form>',
+      '<div id="f0-sub-msg" role="status"></div>'
+    ].join('')
+    document.body.appendChild(wrap)
+    pill.onclick = () => wrap.showModal()
+    wrap.querySelector('.f0-close').onclick = () => wrap.close()
+    wrap.onclose = () => {
+      if (localStorage.getItem('f0undr_subscribed') === '1') pill.remove()
+      else pill.focus()
+    }
     document.getElementById('f0-sub-form').onsubmit = async function (e) {
       e.preventDefault();
       var input = document.getElementById('f0-sub-email');
       var msg = document.getElementById('f0-sub-msg');
       var email = (input.value || '').trim();
       if (!email) return;
-      localStorage.setItem('f0undr_user_email', email);
-      checkAccess();
+      const submit = e.currentTarget.querySelector('button')
+      if (submit.disabled) return
+      submit.disabled = true
+      submit.textContent = 'Subscribing…'
+      msg.textContent = ''
       try {
         var r = await fetch(ADMIN_API_BASE + '/api/subscribers', {
           method: 'POST',
@@ -188,7 +164,9 @@
           checkAccess();
           return;
         }
-        if (d && d.ok) {
+        if (r.ok && d && d.ok) {
+          localStorage.setItem('f0undr_user_email', email);
+          document.getElementById('f0-sub-form').hidden = true;
           localStorage.setItem('f0undr_subscribed', '1');
           msg.style.color = '#10b981';
           msg.textContent = 'Subscribed! Thank you.';
@@ -199,7 +177,10 @@
         }
       } catch (_) {
         msg.style.color = '#f87171';
-        msg.textContent = 'Network error.';
+        msg.textContent = 'Could not connect. Please try again.';
+      } finally {
+        submit.disabled = false;
+        submit.textContent = 'Subscribe';
       }
     };
   }

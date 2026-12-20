@@ -2238,11 +2238,15 @@ chatForm.addEventListener('submit', async (e) => {
   let collectedSources = [];
 
   try {
-    const res = await fetch('/api/chat', {
+    const messages = currentThread.messages.slice(-17).map(({role, content}) => ({role, content}));
+    const device = !capturedText && !window.isLiveSearchActive && (await (await fetch('/api/chat-mode')).json()).device;
+    const res = device ? await (await import('/device-chat.js')).deviceChat(messages, currentTone, text => {
+      botUI.statusPill.querySelector('.status-text').textContent = text;
+    }) : await fetch('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        messages: currentThread.messages.slice(-17).map(({role, content}) => ({role, content})),
+        messages,
         model: currentModel,
         tone: currentTone,
         memories,
@@ -2392,6 +2396,10 @@ chatForm.addEventListener('submit', async (e) => {
     requestAnimationFrame(() => scrollToBottom());
   } catch (err) {
     botUI.statusPill.style.display = 'none';
+    if (err.name === 'AbortError' && err.message === 'Download declined') {
+      botUI.textDiv.textContent = 'Download skipped. Send a message when you’re ready to set up f0undr AI.'
+      return
+    }
     const isOffline = !navigator.onLine || err.message.includes('Failed to fetch') || err.message.includes('NetworkError');
     if (isOffline) {
       botUI.textDiv.innerHTML = `

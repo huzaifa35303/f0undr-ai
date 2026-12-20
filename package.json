@@ -26,6 +26,7 @@
   "author": "f0undr",
   "license": "MIT",
   "dependencies": {
+    "@wllama/wllama": "^4.1.0",
     "node-llama-cpp": "^3.22.4"
   }
 }

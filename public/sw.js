@@ -3,7 +3,7 @@
    Provides offline resilience, instant asset caching, and background sync
    ========================================================================= */
 
-const CACHE_NAME = 'f0undr-ai-v3';
+const CACHE_NAME = 'f0undr-ai-v5';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -44,7 +44,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
   // Skip non-GET requests or browser extension requests
-  if (event.request.method !== 'GET' || !url.protocol.startsWith('http')) {
+  if (url.origin !== self.location.origin || event.request.method !== 'GET' || !url.protocol.startsWith('http')) {
     return;
   }
 
