@@ -1,4 +1,5 @@
 node_modules/
 .env
 *.log
-/models/
+/models/*
+!/models/f0undr-v1.gguf

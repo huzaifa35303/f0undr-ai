@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node server.js",
+    "start:self-hosted": "node self-hosted.js",
     "dev": "node --watch server.js",
     "ask": "node ask.js"
   },
